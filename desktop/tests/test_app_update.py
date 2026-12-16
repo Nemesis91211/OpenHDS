@@ -12,6 +12,7 @@ import shutil
 import struct
 import sys
 import tempfile
+import time
 import types
 import unittest
 import zlib
@@ -19,7 +20,7 @@ from unittest import mock
 
 import app_helpers as ah
 
-from scopeapp import drive, links, package, simbench
+from scopeapp import bundled, drive, links, package, simbench
 from scopeapp.connection import ConnectionPolicy
 from scopeapp.simdrive import SimDrives
 from scopeapp.updater import Status, Timing, Updater, judge, verdict
@@ -398,19 +399,25 @@ class Sequence(ah.AppCase, TempCase):
         TempCase.setUp(self)
 
     def world(self, firmware="patched", build=OLD, realistic=True, package_build=NEW, model="HDS2202S_LS", package_for=None,
-              **timing):
+              install_bundled=False, idn=None, **timing):
         """package_for: (model name, version) the package is made for; default the HDS2202S's."""
         sim = simbench.BenchSim(realistic=realistic, speed=SPEED if realistic else 1.0, build=build, firmware=firmware,
-                                model=model)
+                                model=model, idn=idn)
         client, sim = self.make_client(sim)
         folder = os.path.join(self.tmp, "drive")
         drives = SimDrives(sim, folder=folder, mount_seconds=4.0 if realistic else 4.0 / SPEED)
         put(os.path.join(folder, "system", "keep.bin"), b"not ours")
         self.policy = ConnectionPolicy(auto=False)
         up = Updater(client, drives, presence=links.SimPresence(sim), connection=self.policy,
-                     timing=Timing(speed=SPEED, **timing), log_dir=os.path.join(self.tmp, "logs"))
+                     timing=Timing(speed=SPEED, **timing), log_dir=os.path.join(self.tmp, "logs"),
+                     install_bundled=install_bundled)
         made_for = dict(zip(("model", "version"), package_for)) if package_for else {}
-        self.path = self.package_file(package_build, **made_for)
+        if install_bundled:
+            app = package.app_with_build(package_build, size=bundled.APP_SIZE)
+            self.path = put(os.path.join(self.tmp, "bilingual.upp"), package.pack(
+                app, model=bundled.MODEL, version=bundled.VERSION))
+        else:
+            self.path = self.package_file(package_build, **made_for)
         self.finished = []
         up.finished.connect(lambda: self.finished.append(up.outcome))
         self.addCleanup(up.close)
@@ -489,6 +496,49 @@ class Sequence(ah.AppCase, TempCase):
         self.assertTrue(o.confirmed)
         self.assertEqual((sim.firmware, sim.build, client.patch), ("patched", NEW, True))
         self.assertTrue(up.old.safe_mode)
+
+    def test_bundled_install_from_openhds(self):
+        up, client, sim, drives = self.world(
+            model=bundled.MODEL, idn=f"OWON,HDS272S,SIM00001,{bundled.VERSION}", install_bundled=True)
+        self.assertFalse(up.manual_install)
+        outcome = self.run_update(up)
+        self.assertTrue(outcome.confirmed, outcome.detail)
+        self.assertEqual(drives.installed, get(self.path))
+        self.assertIn("语言 / Language", outcome.detail)
+        self.assertEqual(client.identity.build, NEW)
+
+    def test_bundled_first_install_waits_for_the_panel_keys(self):
+        up, client, sim, drives = self.world(
+            model=bundled.MODEL, idn=f"OWON,HDS272S,SIM00001,{bundled.VERSION}", install_bundled=True,
+            firmware="stock", build=None)
+        self.assertTrue(up.manual_install)
+        self.assertTrue(up.choose(self.path), up.package_problem)
+        before = len(sim.received)
+        self.assertTrue(up.start())
+        self.assertEqual(up.step("arm").state, "doing")
+        self.assertEqual(client.state, "closed")
+        sim.disappear()                         # the physical System key arms the stock update
+        sim._updating = True
+        sim.times.append(time.perf_counter() - drives.mount_seconds / sim.speed)
+        ah.pump(lambda: up.step("restart").state == "doing", "the copy to be verified")
+        self.assertEqual(self.sent(sim)[before:], [])
+        self.assertEqual(drives.released, ["Q"])
+        sim.restart()                           # the physical power cycle
+        ah.pump(lambda: up.phase == "done", "the installed build after the restart")
+        self.assertTrue(up.outcome.confirmed, up.outcome.detail)
+        self.assertEqual(drives.installed, get(self.path))
+
+    def test_bundled_install_refuses_a_different_version_or_two_scopes(self):
+        up, _, sim, drives = self.world(model=bundled.MODEL, install_bundled=True)
+        self.assertTrue(up.choose(self.path))
+        self.nothing_sent(up, sim, "V8.8.2")
+        up, _, sim, drives = self.world(
+            model=bundled.MODEL, idn=f"OWON,HDS272S,SIM00001,{bundled.VERSION}", install_bundled=True)
+        self.assertTrue(up.choose(self.path))
+        with mock.patch.object(up.presence, "count", return_value=2):
+            self.assertFalse(up.start())
+        self.assertEqual(sim.updates_armed, 0)
+        self.assertIsNone(drives.installed)
 
     def test_a_package_with_an_fpga_image_and_one_without_a_patch(self):
         up, client, sim, drives = self.world()

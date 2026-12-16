@@ -25,6 +25,7 @@ backup of the owner's HDS2202S with the model texts written over. Sections (all 
   strips     patched C11 with strips on beside itself with strips off
   probe      the probe ratio rows against the stock program's own answer (V11 has A08's tables: 20X, 0.05 V/A)
   keys       `:DECode KEY` arrows with no list open; a key that arrives while a stock confirmation waits
+  palette    every palette write during panel and USB Auto, with stock, built-in and own themes
   files      wave file with strips on and off; setup save / recall
   keep       the first start after an install: settings kept (keepset), against stock C11's reset
   decode     plog_shots / details_shots / pulse_shots / lane_shots / key_frames (recorded captures fed to the emulated
@@ -1259,9 +1260,38 @@ def sec_ram2(a):
         fail(f"ram2: stock code wrote the freed area while strips owned it: {[hex(p) for p, _ in w.hits]}")
 
 
+def sec_palette(a):
+    m = mk(a.p11)
+    m.scpi(":MODe DMM", settle_ms=500)
+    m.scpi(":MODe OSC", settle_ms=500)
+    if m.mode != 0:
+        fail("palette: scope mode did not start")
+        return
+    m.scpi(":DECode THEme PUT 1 3 1234")
+    for theme, grid, grid_colour in ((0, 0, 0x9CD3), (0, 2, 0), (4, 1, 0x4A69), (8, 3, 0xCE79)):
+        m.scpi(f":DECode THEme {theme}")
+        m.scpi(f":DECode GRID {grid}")
+        before = m.fpga.w[0xC0:0xCE]
+        if before[-1] != grid_colour or (theme == 8 and before[0] != 0x1234):
+            fail(f"palette: failed to set theme {theme}, grid {grid}: {before}")
+            continue
+        for source, press in (("panel", m.key), ("USB", m.inject_key)):
+            m.fpga.watch = []
+            try:
+                press(16, settle_ms=3000)
+                writes = [(reg, value) for reg, value in m.fpga.watch if 0xC0 <= reg <= 0xCD]
+            finally:
+                m.fpga.watch = None
+            changed = [(reg, value) for reg, value in writes if value != before[reg - 0xC0]]
+            if changed or {reg for reg, _ in writes} != set(range(0xC0, 0xCE)):
+                fail(f"palette: theme {theme}, grid {grid}, {source} Auto: unexpected writes {changed}")
+            else:
+                say(f"  theme {theme}, grid {grid}, {source} Auto: all palette writes match")
+
+
 SECTIONS = {"boot": sec_boot, "safe": sec_safe, "walk": sec_walk, "stockmenus": sec_stockmenus, "fuzz": sec_fuzz, "strips": sec_strips,
             "probe": sec_probe, "keys": sec_keys, "files": sec_files, "keep": sec_keep, "decode": sec_decode, "update": sec_update,
-            "stack": sec_stack, "fftclash": sec_fftclash, "ram2": sec_ram2}
+            "stack": sec_stack, "fftclash": sec_fftclash, "ram2": sec_ram2, "palette": sec_palette}
 
 
 def main():

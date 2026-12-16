@@ -43,6 +43,14 @@ void        ana_reset(void *st);                                 /* clear result
 int         ana_run(void *st, int mode, int opt, int ch, uint32_t n, uint32_t rate);
 /* overlay / report line 0..3 into out (PKT_LINE bytes); 0 = nothing on that line */
 int         ana_line(const void *st, int mode, int opt, int ch, unsigned line, char *out);
+#if FW_UI_ZH
+#define ANA_SCREEN_LINE 80
+int         ana_screen_line(const void *st, int mode, int opt, int ch, unsigned line, char *out);
+#else
+#define ANA_SCREEN_LINE PKT_LINE
+#define ana_screen_line ana_line
+#endif
+
 int         ana_has(const void *st, int mode, int opt, int ch, unsigned line, char *scratch);   /* is there such a line (cheap for Bode) */
 int         ana_learn(void *st, int opt, int ch, uint32_t n);    /* Mask: envelope; 0 = failed */
 int         ana_learn_pulse(void *st, int ch, uint32_t n, uint32_t rate);   /* Pulse: the limits; 0 = failed */

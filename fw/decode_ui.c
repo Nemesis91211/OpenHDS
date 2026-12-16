@@ -48,9 +48,9 @@
  */
 #include <stddef.h>
 #include <stdint.h>
-#include "analyze.h"
 #include "decoder.h"
 #include "fw_api.h"
+#include "analyze.h"
 #include "keypad.h"
 #include "menu.h"
 #include "meter.h"
@@ -63,6 +63,7 @@
 #include "scope_lists.h"
 #include "sensor.h"
 #include "theme.h"
+#include "ui_zh.h"
 
 #define MAGIC    0xDEC0DE09u       /* bump when S changes layout: S survives warm resets */
 /* Safe mode: Back held down within SAFE_WINDOW_MS of the start (while switching on) puts this in S.magic.
@@ -329,6 +330,16 @@ static unsigned theme(void)
 {
     return theme_cur();                           /* (theme.c: the byte also holds the grid level) */
 }
+
+#ifdef FW_TARGET_C11
+/* Load the selected colours where the scope's Auto key reloads the palette. */
+void scope_auto_palette(void)
+{
+    int use_theme = !safe_mode();
+    theme_write(use_theme ? theme() : 0);
+    theme_grid_write(use_theme ? theme_grid() : GRID_NORMAL);
+}
+#endif
 
 static void set_theme(unsigned n)                 /* 1..15: decode_task writes it from its next pass on */
 {
@@ -1002,7 +1013,10 @@ static void plog_row(unsigned row, char *res, char sep)
     } else {
         plog_result(&L.e[i].p, res, sep);
     }
-    plog_summary(&L.e[i].p, p);
+    if (sep == ' ')
+        plog_screen_summary(&L.e[i].p, p);
+    else
+        plog_summary(&L.e[i].p, p);
 }
 
 static const char *plog_label(unsigned row)
@@ -1019,7 +1033,7 @@ static int plog_value(unsigned row, char *out)
     if (row >= L.count)
         *put_str(out, ">") = 0;
     else
-        plog_result(&L.e[plog_at(row)].p, out, ' ');
+        plog_screen_result(&L.e[plog_at(row)].p, out);
     return MV_TEXT;
 }
 
@@ -1032,11 +1046,11 @@ static void plog_change(unsigned row, int dir)
 /* The list: a row per entry, oldest first, then "Clear log". Its title line has the totals. */
 static void plog_def(menu_def_t *def, char *title)
 {
-    char *p = put_str(title, "LOG ");
+    char *p = put_str(title, UI_TEXT("LOG ", "日志 "));
     p = put_uint(p, L.total);
-    p = put_str(p, L.total == 1 ? " packet, " : " packets, ");
+    p = put_str(p, UI_TEXT(L.total == 1 ? " packet, " : " packets, ", " 帧，"));
     p = put_uint(p, L.bad);
-    *put_str(p, " bad") = 0;
+    *put_str(p, UI_TEXT(" bad", " 错误")) = 0;
     def->title = title;
     def->nrows = (uint8_t)(L.count + 1u);
     def->label = plog_label;
@@ -1054,7 +1068,7 @@ static void plog_show(int on)                     /* open it (at its newest entr
 static __attribute__((noinline)) void plog_draw(void *fb)
 {
     menu_def_t def;
-    char title[40];
+    char title[UI_TEXT_SIZE(40, 48)];
     menu_state_t t = S.menu;
     t.flags = MENU_OPEN | MENU_FULL;              /* always the full width, for what its rows say */
     if (t.sel > L.count)                          /* (cleared, or the state block is older than the log) */
@@ -1066,7 +1080,7 @@ static __attribute__((noinline)) void plog_draw(void *fb)
 static int plog_key(int key)                      /* a key while the list is open: 1 = used */
 {
     menu_def_t def;
-    char title[40];
+    char title[UI_TEXT_SIZE(40, 48)];
     if (key == KEY_BACK) {
         plog_show(0);
         return 1;
@@ -1504,8 +1518,7 @@ void decode_task(int arg)
         restart_when_due();
         return;
     }
-    /* A theme: its 13 palette registers on every pass, over whatever the firmware has loaded (it
-     * writes its own palette at the start and on the Auto key, and there is no way to see that).
+    /* A theme: its 13 palette registers on every pass, over whatever the stock firmware loaded.
      * 13 bus writes, a few microseconds. Needs nothing of S, so it also works before the first
      * key or command has set S up; never in safe mode. */
     if (!safe_mode() && theme())
@@ -1518,6 +1531,10 @@ void decode_task(int arg)
         ensure_init();
     if (S.magic != MAGIC)
         return;
+#if FW_UI_ZH
+    if (FW_UI_LANGUAGE > UI_ENGLISH)
+        FW_UI_LANGUAGE = UI_ENGLISH;
+#endif
     /* The Decode list goes with its bar (Menu Time, another menu or mode); a list of a stock menu
      * when its time is over or the stock menu state has moved on (sm_shown). A System list in
      * multimeter mode whose time is over: the multimeter's own menu again, the way the stock Back
@@ -1758,7 +1775,7 @@ static char *glitch_text(char *p, const char *end)
     unsigned g = S.dec.glitch;
     if (g && end - p > 16) {
         p = put_uint(put_str(p, " "), g);
-        p = put_str(p, g == 1 ? " glitch" : g == 255 ? "+ glitches" : " glitches");
+        p = put_str(p, g == 1 ? UI_TEXT(" glitch", " 毛刺") : g == 255 ? UI_TEXT("+ glitches", "+毛刺") : UI_TEXT(" glitches", " 毛刺"));
     }
     return p;
 }
@@ -1768,18 +1785,18 @@ static char *glitch_text(char *p, const char *end)
  * at which the page's first event begins ("@1234"). */
 static void draw_hex(void *fb, int y0)
 {
-    char line[56], *p = line;
+    char line[UI_TEXT_SIZE(56, 80)], *p = line;
     pkt_t pk;
     unsigned n = ev_count(&S.dec), first = 0;
-    p = put_str(p, "spb ");
+    p = put_str(p, UI_TEXT("spb ", "位采样 "));
     p = put_spb(p);
-    p = put_str(p, " thr ");
+    p = put_str(p, UI_TEXT(" thr ", " 阈值 "));
     if (S.thresh < 0)
         *p++ = '-';
     p = put_uint(p, (unsigned)(S.thresh < 0 ? -S.thresh : S.thresh));
     p = put_str(p, " ");
     p = put_uint(p, n);
-    p = put_str(p, ev_lost(&S.dec) ? "+ ev" : " ev");
+    p = put_str(p, ev_lost(&S.dec) ? UI_TEXT("+ ev", "+ 事件") : UI_TEXT(" ev", " 事件"));
     if (weak_count()) {                           /* bytes a low-rate decode is not sure of: each has a '?' */
         *p++ = ' ';
         p = put_uint(p, weak_count());
@@ -1789,7 +1806,7 @@ static void draw_hex(void *fb, int y0)
     if (pkt_get(&S.dec, 0, &pk) && pkt_kind(&S.dec, &pk, VIEW_AUTO) == PK_RDM) {
         int cs = pkt_rdm_cs(&S.dec, &pk);
         if (cs >= 0)
-            p = put_str(p, cs ? " RDM OK" : " RDM BAD");
+            p = put_str(p, cs ? UI_TEXT(" RDM OK", " RDM 正常") : UI_TEXT(" RDM BAD", " RDM 错误"));
     }
     if (first < n && ev_pos(&S.dec, first) != EV_NO_POS) {
         p = put_str(p, " @");
@@ -1815,25 +1832,25 @@ static void hunt_line(char *line)
 {
     char *p = line;
     if (S.proto >= P_COUNT) {
-        p = put_str(p, S.logging && S.proto == M_MEAS ? "Logging, capture " : "Running, capture ");
+        p = put_str(p, S.logging && S.proto == M_MEAS ? UI_TEXT("Logging, capture ", "记录中 ") : UI_TEXT("Running, capture ", "采集中 "));
         p = put_uint(p, S.tries);
         if (S.logging && S.proto == M_MEAS)
-            p = put_str(p, !FW_USB_HID ? "  USB drive on!" : S.log_err ? "  file error" : "  DECODE.TXT");
+            p = put_str(p, !FW_USB_HID ? UI_TEXT("  USB drive on!", "  U 盘模式") : S.log_err ? UI_TEXT("  file error", "  文件错误") : "  DECODE.TXT");
         *p = 0;
         return;
     }
     if (S.logging) {
-        p = put_str(p, "Log ");
+        p = put_str(p, UI_TEXT("Log ", "记录 "));
         p = put_uint(p, S.logged);
-        p = put_str(p, " pkt (");
+        p = put_str(p, UI_TEXT(" pkt (", " 帧 ("));
     } else {
-        p = put_str(p, "Hunting (");
+        p = put_str(p, UI_TEXT("Hunting (", "搜索 ("));
     }
-    p = put_str(p, filter_name(S.filter));
-    p = put_str(p, ") try ");
+    p = put_str(p, ui_menu_text(filter_name(S.filter)));
+    p = put_str(p, UI_TEXT(") try ", ") 次数 "));
     p = put_uint(p, S.tries);
     if (S.logging)
-        p = put_str(p, !FW_USB_HID ? "  USB drive on!" : S.log_err ? "  file error" : "  DECODE.TXT");
+        p = put_str(p, !FW_USB_HID ? UI_TEXT("  USB drive on!", "  U 盘模式") : S.log_err ? UI_TEXT("  file error", "  文件错误") : "  DECODE.TXT");
     *p = 0;
 }
 
@@ -1876,18 +1893,18 @@ static __attribute__((noinline)) int draw_overlay(void *fb)
     if (S.warn) {                                 /* at the other edge */
         int yw = S.place == PLACE_TOP ? Y_LAST : Y_TOP;
         panel(fb, yw, 1);
-        fw_draw_text(X0, yw, S.warn & W_OFF ? "A channel this needs is off: turn it on"
+        fw_draw_text(X0, yw, ui_menu_text(S.warn & W_OFF ? "A channel this needs is off: turn it on"
                              : S.warn & W_AC ? "Channel is AC coupled: set it to DC"
-                             : "Signal clipped: use a larger V/div", FONT, COLOUR0, 0, fb);
+                             : "Signal clipped: use a larger V/div"), FONT, COLOUR0, 0, fb);
     }
     pkt_proto(S.proto < P_COUNT ? S.proto : P_DMX);
-    char line[PKT_LINE];
+    char line[ANA_SCREEN_LINE];
 
     if (S.status != ST_OK) {                      /* one line: the hunt's status, or why there is no result */
         if (S.status == ST_HUNTING)
             hunt_line(line);
         else
-            *put_str(line, msg[S.status]) = 0;
+            *put_str(line, ui_menu_text(msg[S.status])) = 0;
         y0 = block_y(1);
         panel(fb, y0, 1);
         fw_draw_text(X0, y0, line, FONT, COLOUR0, 0, fb);
@@ -1907,10 +1924,10 @@ static __attribute__((noinline)) int draw_overlay(void *fb)
     if (hex) {
         draw_hex(fb, y0);
     } else if (none) {
-        fw_draw_text(X0, y0, "No bytes decoded (Hex view shows details)", FONT, COLOUR0, 0, fb);
+        fw_draw_text(X0, y0, UI_TEXT("No bytes decoded (Hex view shows details)", "无解码数据，详情见十六进制"), FONT, COLOUR0, 0, fb);
     } else {
         for (unsigned l = 0; l < ANA_LINES; l++)          /* the first line that is there */
-            if (S.proto >= P_COUNT ? ana_line(ANA, S.proto, S.aopt, S.ch, l, line) : pkt_line(&S.dec, S.pkt, PKT_HEAD, S.view, l, line)) {
+            if (S.proto >= P_COUNT ? ana_screen_line(ANA, S.proto, S.aopt, S.ch, l, line) : pkt_line(&S.dec, S.pkt, PKT_HEAD, S.view, l, line)) {
                 if (S.proto < P_COUNT && S.dec.glitch) {   /* "  3 glitches" behind the packet's line */
                     char *e = line;
                     while (*e)
@@ -2070,7 +2087,7 @@ static __attribute__((noinline)) int draw_lane(void *fb)
     int32_t a, b;
     panel(fb, y0, 3);
     if (!S.dec.use_ll || !n) {
-        fw_draw_text(X0, y0 + DY, n ? "Lane: needs Screen memory = Strips (positions)" : "No bytes decoded (Hex view shows details)", FONT, COLOUR0, 0, fb);
+        fw_draw_text(X0, y0 + DY, n ? UI_TEXT("Lane: needs Screen memory = Strips (positions)", "时序视图需要分条绘制") : UI_TEXT("No bytes decoded (Hex view shows details)", "无解码数据，详情见十六进制"), FONT, COLOUR0, 0, fb);
         return over_y(y0);
     }
     pkt_proto(S.proto);
@@ -2112,13 +2129,13 @@ static __attribute__((noinline)) int draw_lane(void *fb)
     k = pkt_of(&S.dec, sel, &p);
     type = ev_type(&S.dec, sel);
     if (type >= EV_BREAK) {
-        char *q = put_str(t, type == EV_BREAK ? "BREAK " : "mark ");
+        char *q = put_str(t, type == EV_BREAK ? "BREAK " : UI_TEXT("mark ", "标记 "));
         q = put_uint(q, type == EV_BREAK ? ev_val(&S.dec, sel) : ev_val(&S.dec, sel) / 4u);
-        *put_str(q, " bits") = 0;
+        *put_str(q, UI_TEXT(" bits", " 位")) = 0;
     } else if (k >= 0 && sel >= p.first) {
-        char *q = put_str(t, "byte ");
+        char *q = put_str(t, UI_TEXT("byte ", "字节 "));
         q = put_uint(q, sel - p.first + 1u);
-        q = put_str(q, " of ");
+        q = put_str(q, UI_TEXT(" of ", "/"));
         *put_uint(q, p.n) = 0;
     } else {
         t[0] = 0;
@@ -2133,10 +2150,10 @@ static __attribute__((noinline)) int draw_lane(void *fb)
 #ifndef FW_TARGET_C06                             /* (c06: nothing is logged in multimeter mode: log_dmm) */
 static __attribute__((noinline)) void draw_dmm_log(void *fb)      /* below the DMM header */
 {
-    char t[48], *p = put_str(t, "Log ");
+    char t[UI_TEXT_SIZE(48, 56)], *p = put_str(t, UI_TEXT("Log ", "记录 "));
     p = put_uint(p, S.logged);
-    p = put_str(p, !FW_USB_HID ? " readings  USB drive on!" : S.log_err ? " readings  file error"
-                                                            : " readings -> DMM.TXT");
+    p = put_str(p, !FW_USB_HID ? UI_TEXT(" readings  USB drive on!", " 条读数  U 盘模式") : S.log_err ? UI_TEXT(" readings  file error", " 条读数  文件错误")
+                                                            : UI_TEXT(" readings -> DMM.TXT", " 条读数 -> DMM.TXT"));
     *p = 0;
     panel(fb, 44, 1);
     fw_draw_text(X0, 44, t, FONT, COLOUR0, 0, fb);
@@ -2158,7 +2175,7 @@ static __attribute__((noinline)) void draw_dmm_log(void *fb)      /* below the D
  * packet's last part to the next packet, from its first to the one before. The part's number is S.sub,
  * in the Hex view S.page. */
 static RAM2 uint8_t res_open;                     /* the Details list is open */
-static RAM2 char res_text[PKT_LINE];              /* a row's name */
+static RAM2 char res_text[ANA_SCREEN_LINE];              /* a row's name */
 static RAM2 char res_count[PKT_LINE];             /* (what counting the rows writes: never a name that is in use) */
 #define RES_PER_ROW 5u                            /* 5 cells of up to 3 characters and 4 blanks: MENU_VALUE_MAX - 1 */
 #define RES_DMX_ROW 4u
@@ -2252,7 +2269,7 @@ static const char *res_label(unsigned row)
     case RES_ANA:
         for (unsigned l = 1, k = 0; l < ANA_LINES; l++)
             if (ana_has(ANA, S.proto, S.aopt, S.ch, l, res_text) && k++ == row)
-                return ana_line(ANA, S.proto, S.aopt, S.ch, l, res_text) ? res_text : "";
+                return ana_screen_line(ANA, S.proto, S.aopt, S.ch, l, res_text) ? res_text : "";
         break;
     case RES_RDM:
         if (res_field(&p, n, row, res_text, &at))
@@ -2351,7 +2368,7 @@ static char *res_trig(const char *title, char *t)
     if (!trig_rate || at == EV_NO_POS)
         return t;
     e = trig_text(x, (int32_t)at - trig_at, RATES[trig_rate - 1u]);
-    if ((t - title) + 1 + (e - x) > 23)
+    if ((t - title) + 1 + (e - x) > UI_TEXT(23, 31))
         return t;
     *t++ = ' ';
     for (const char *s = x; s < e; s++)
@@ -2363,16 +2380,16 @@ static void res_def(menu_def_t *def, char *title) /* (title: 24 characters) */
 {
     char *t;
     if (S.proto >= P_COUNT) {
-        t = put_str(title, "RESULT");
+        t = put_str(title, UI_TEXT("RESULT", "结果"));
     } else if (S.view == VIEW_HEX) {
-        t = put_uint(put_str(title, "EVENTS "), ev_count(&S.dec));
+        t = put_uint(put_str(title, UI_TEXT("EVENTS ", "事件 ")), ev_count(&S.dec));
     } else {
-        t = put_uint(put_str(title, "PACKET "), S.pkt + 1u);
+        t = put_uint(put_str(title, UI_TEXT("PACKET ", "报文 ")), S.pkt + 1u);
         *t++ = '/';
         t = put_uint(t, pkt_count(&S.dec));
     }
     if (res_parts() > 1) {
-        t = put_uint(put_str(t, " p"), res_from() / RES_ROWS + 1u);
+        t = put_uint(put_str(t, UI_TEXT(" p", " 页")), res_from() / RES_ROWS + 1u);
         *t++ = '/';
         t = put_uint(t, res_parts());
     }
@@ -2410,7 +2427,7 @@ static void res_toggle(void)                      /* soft key 2 */
 static __attribute__((noinline)) void res_draw(void *fb)
 {
     menu_def_t def;
-    char title[24];
+    char title[UI_TEXT_SIZE(24, 32)];
     menu_state_t t = S.menu;
     res_def(&def, title);
     if (!def.nrows)                               /* the result has gone since the list was opened */
@@ -2428,7 +2445,7 @@ static __attribute__((noinline)) void res_draw(void *fb)
 static int res_key(int key)                       /* a key while the list is open: 1 = used */
 {
     menu_def_t def;
-    char title[24];
+    char title[UI_TEXT_SIZE(24, 32)];
     res_def(&def, title);
     if (key == KEY_BACK || !def.nrows) {
         res_close();
@@ -2444,14 +2461,14 @@ static int res_key(int key)                       /* a key while the list is ope
  * or above our block. */
 static __attribute__((noinline)) void plot_ask(uint8_t *fb)   /* the sweep switches the generator's output on: said once, before the first */
 {
-    char t[40], *p = put_str(t, "Sine ");
-    *put_str(ana_gen_ampl_text(p), ". Run again to start") = 0;
+    char t[40], *p = put_str(t, UI_TEXT("Sine ", "正弦波 "));
+    *put_str(ana_gen_ampl_text(p), UI_TEXT(". Run again to start", " 再按运行")) = 0;
     menu_fill(fb, 44, 76, 232, 40, 2);
     menu_fill(fb, 44, 76, 232, 1, 5);
     menu_fill(fb, 44, 115, 232, 1, 5);
     menu_fill(fb, 44, 76, 1, 40, 5);
     menu_fill(fb, 275, 76, 1, 40, 5);
-    fw_draw_text(52, 80, "The generator output goes ON", 0, 5, 0, fb);
+    fw_draw_text(52, 80, UI_TEXT("The generator output goes ON", "即将开启信号发生器输出"), 0, 5, 0, fb);
     fw_draw_text(52, 97, t, 0, 1, 0, fb);
 }
 
@@ -2464,7 +2481,7 @@ static __attribute__((noinline)) void plot_keys(uint8_t *fb, int marker)
         menu_fill(fb, x, 212, 76, 1, 11);
         menu_fill(fb, x, 212, 1, 28, 11);
         menu_fill(fb, x + 75, 212, 1, 28, 11);
-        fw_draw_text(x + 8, 218, k == 0 && S.hunt ? "Stop" : name[k], 0, k == 1 && marker ? 5 : 1, 0, fb);
+        fw_draw_text(x + 8, 218, ui_menu_text(k == 0 && S.hunt ? "Stop" : name[k]), 0, k == 1 && marker ? 5 : 1, 0, fb);
     }
 }
 
@@ -2668,7 +2685,7 @@ FAR uint16_t *ui_strip_t(void)
 
 static void label(void *fb, const char *s, int region)
 {
-    fw_draw_label(fb, s, STR_RAW, region, 0, 1, 0, 0, 1, 0);
+    fw_draw_label(fb, ui_menu_text(s), STR_RAW, region, 0, 1, 0, 0, 1, 0);
 }
 
 static const char *src_name(unsigned ch)
@@ -4350,7 +4367,7 @@ static int mem_window(const char *w, int32_t *start, uint32_t *count)
 
 /* `:MEMory? F <start> <count>` (step 49): a backup of the MCU's flash without a probe (the bootloader, the program, the
  * settings, the factory calibration). The length (u32), then <count> bytes of the internal flash from 0x08000000 +
- * <start>, decimal; 1 to 32768 bytes, all of them within the 512 KB, else the length 0 and nothing more. Plain loads from
+ * <start>, decimal; 1 to 32768 bytes, all of them within the target's flash, else the length 0 and nothing more. Plain loads from
  * the flash's memory window: nothing outside it can be read this way, and nothing is written. Any mode, running or
  * stopped (the capture is not touched); not in safe mode (scpi_memory answers 0 there first). */
 static __attribute__((noinline)) void flash_send(const char *w)
@@ -4358,7 +4375,7 @@ static __attribute__((noinline)) void flash_send(const char *w)
     struct usb_sink u;
     int a, c;
     w = word2(w);
-    a = arg_num(&w, 6);
+    a = arg_num(&w, 7);
     while (*w == ' ')
         w++;
     c = arg_num(&w, 5);

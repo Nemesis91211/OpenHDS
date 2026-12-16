@@ -92,4 +92,7 @@ int      pkt_match(const dec_t *d, unsigned k, int filter, unsigned pid, const u
 /* take PID and the device's UID from RDM packet k; 0 if it is not RDM */
 int      pkt_learn(const dec_t *d, unsigned k, uint16_t *pid, uint8_t uid[6]);
 
+void plog_screen_summary(const plog_t *e, char *out);
+void plog_screen_result(const plog_t *e, char *out);
+
 #endif

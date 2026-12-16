@@ -176,6 +176,7 @@ MAIN_SITE, SETTLE_FN = 0x08041BF6, 0x0801794C
 # operand and the same literal values: FW_MS 0x200003B8 and the other tick counters are unmoved)
 KEY_SITE, KEY_FN = 0x08022B82, 0x08042D50            # key_task: bl scope_key_handler
 DMM_KEY_SITE, DMM_KEY_FN = 0x08022B8A, 0x08039030    # key_task: bl the multimeter's key handler
+AUTO_PALETTE_CALL = (0x08043054, 0x08032F08)          # scope Auto key: bl the loader of FPGA registers 0xC0..0xCD
 # set_pixel: the same 60 bytes as in a05 and a08 (so the same body, the same SHA-256), the only copy in the image
 PIXEL_SITE = 0x08036B80
 PIXEL_OLD = bytes.fromhex("30b50446")

@@ -74,6 +74,9 @@ class SimPresence:
     def drive(self):
         return bool(self.scope.drive_mode)
 
+    def count(self, mode):
+        return int(getattr(self, mode)())
+
 
 class UsbPresence:
     """Where the real scope is on the bus. Enumeration only: nothing is opened, nothing is sent."""
@@ -85,9 +88,17 @@ class UsbPresence:
     def drive(self):
         return _on_usb(DRIVE_ID)
 
+    def count(self, mode):
+        ids = CONTROL_ID if mode == "control" else DRIVE_ID
+        return sum(1 for _ in _usb_devices(ids, find_all=True))
+
 
 def _on_usb(ids):
+    return _usb_devices(ids) is not None
+
+
+def _usb_devices(ids, **options):
     safety.check_real_allowed()
     import libusb_package                                 # after the check, as in open_usb
     import usb.core
-    return usb.core.find(idVendor=ids[0], idProduct=ids[1], backend=libusb_package.get_libusb1_backend()) is not None
+    return usb.core.find(idVendor=ids[0], idProduct=ids[1], backend=libusb_package.get_libusb1_backend(), **options)

@@ -504,6 +504,15 @@ class SimScope:
         if self.on_restart is not None:
             self.on_restart(self, updating)
 
+    def install_firmware(self, build):
+        """Apply the firmware the simulated bootloader accepted."""
+        firmware = "patched" if build is not None else "stock"
+        self.build = build
+        if self.firmware != firmware:
+            self.firmware = firmware
+            self.report_end = build is not None
+            self._root = self._tree()
+
     def theme_load(self):
         """The own slots as the start leaves them: each read from its file on the drive, empty where
         there is no file or one that is no theme; a theme without a name is "Own n"."""

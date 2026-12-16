@@ -49,8 +49,8 @@
  * screen of meter.c or the stock one; Screen memory: Full, or Strips = the scope screen drawn in
  * strips, strips.c, which is value 2 of the Menus byte and so greyed with Menus = Stock; choosing
  * Strips puts what it gives and costs into the title line), and two second lists: About (the four stock lines,
- * our build, the language, the time since switching on) and Service. Language is not a setting any
- * more: every language table of the patched image is the English one, so it is a line in About.
+ * our build, the language, the time since switching on) and Service. The bilingual C11 build
+ * also offers a Language setting in System.
  * The buzzer key of the stock page exists in generator mode only, where the stock menu is kept.
  *
  * Service holds the four actions that cannot be undone: Default setting, Factory reset (the stock
@@ -95,6 +95,7 @@
 #include "scope_lists.h"
 #include "strips.h"
 #include "theme.h"
+#include "ui_zh.h"
 
 #ifndef BUILD_ID
 #define BUILD_ID 0                                /* tools/build_patch.py: the number `:DECode?` reports as build= */
@@ -931,7 +932,11 @@ static void refs_change(unsigned row, int dir)
  * Calibration on page 2/2; the Display page with Brightness, Backlight time, Menu Time, Turned on;
  * the System page with Language, Shutdown Time and, on its second page, About and Upgrade) -------- */
 
-enum { SY_BRIGHT, SY_BACKLIGHT, SY_MENUTIME, SY_SHUTDOWN, SY_USB, SY_STYLE, SY_THEME, SY_MENUS, SY_ABOUT, SY_SERVICE, SY_METER, SY_STRIPS,
+enum {
+#if FW_UI_ZH
+       SY_LANGUAGE,
+#endif
+       SY_BRIGHT, SY_BACKLIGHT, SY_MENUTIME, SY_SHUTDOWN, SY_USB, SY_STYLE, SY_THEME, SY_MENUS, SY_ABOUT, SY_SERVICE, SY_METER, SY_STRIPS,
        SY_GRID, SY_ROWS };
 enum { B_MODEL, B_SN, B_VER, B_SUM, B_BUILD, B_LANG, B_UPTIME, B_ROWS };
 enum { V_DEFAULTS, V_FACTORY, V_CAL, V_UPGRADE, V_ROWS };     /* in the order of A_DEFAULTS .. A_UPGRADE */
@@ -960,8 +965,12 @@ static char *sm_num(char *p, unsigned v, unsigned digits)     /* v in decimal, w
 
 static const char *sys_label(unsigned row)
 {
-    static const char *const n[SY_ROWS] = {"Brightness", "Backlight", "Menu time", "Shutdown time", "USB", "Menu style", "Theme", "Menus",
-                                          "About", "Service", "Meter screen", "Screen memory", "Grid"};
+    static const char *const n[SY_ROWS] = {
+#if FW_UI_ZH
+        "Language",
+#endif
+        "Brightness", "Backlight", "Menu time", "Shutdown time", "USB", "Menu style", "Theme", "Menus",
+        "About", "Service", "Meter screen", "Screen memory", "Grid"};
     return row < SY_ROWS ? n[row] : "";
 }
 
@@ -971,6 +980,10 @@ static int sys_value(unsigned row, char *out)
     static const char *const shutdown[] = {"10 min", "30 min", "60 min", "Unlimited"};
     unsigned v;
     switch (row) {
+#if FW_UI_ZH
+    case SY_LANGUAGE:
+        return sm_text(out, UI_TEXT("English", "Chinese"));
+#endif
     case SY_BRIGHT:
         v = FW_SET_BRIGHT;
         return sm_text(sm_num(out, ((v < 9 ? v : 9) + 1u) * 10u, 1), "%");
@@ -1017,6 +1030,14 @@ static void sys_change(unsigned row, int dir)
 {
     unsigned v;
     switch (row) {
+#if FW_UI_ZH
+    case SY_LANGUAGE:
+        FW_UI_LANGUAGE = FW_UI_LANGUAGE == UI_CHINESE ? UI_ENGLISH : UI_CHINESE;
+        if (FW_USB_HID == 1)
+            fw_settings_save();                   /* The normal power-off also saves the byte in drive mode. */
+        fw_redraw_status();
+        break;
+#endif
     case SY_BRIGHT:                                /* in steps of 10 % between the stock ends (the stock key runs round) */
         v = FW_SET_BRIGHT;
         if (v > 9)
@@ -1077,7 +1098,7 @@ static const char *about_label(unsigned row)
 }
 
 /* The four lines of the stock About popup, read where FUN_080276A4 reads them; our build (the
- * build= of `:DECode?`); the language, which is no setting any more; and the stock "Turned on"
+ * build= of `:DECode?`); the active language; and the stock "Turned on"
  * read-out of the Display page, "%02dh:%02dm" of the tick (FUN_08042A28). */
 static int about_value(unsigned row, char *out)
 {
@@ -1103,7 +1124,7 @@ static int about_value(unsigned row, char *out)
     case B_BUILD:
         return sm_text(out, SM_STR(BUILD_ID));
     case B_LANG:
-        return sm_text(out, "English");
+        return sm_text(out, UI_TEXT("English", "Chinese"));
     case B_UPTIME:
         v = FW_MS / 1000u;
         p = sm_num(p, v / 3600u, 2);
@@ -1236,8 +1257,19 @@ static __attribute__((noipa)) int popup_after(void)
 
 static char *line_put(char *p, const char *end, const char *s)   /* as much of s as fits */
 {
+#if FW_UI_ZH
+    while (*s) {
+        unsigned lead = (unsigned char)*s;
+        int n = lead < 0x80 ? 1 : lead < 0xE0 ? 2 : 3;
+        if (end - p < n)
+            break;
+        while (n--)
+            *p++ = *s++;
+    }
+#else
     while (*s && p < end)
         *p++ = *s++;
+#endif
     return p;
 }
 
@@ -1276,7 +1308,7 @@ static __attribute__((noinline)) void cbar_draw(uint8_t *fb, int y)
     unsigned k = cur_kind(), on = FW_FOCUS == 2 && FW_CUR_SEL < 3 ? FW_CUR_SEL + 1u : 9u;
     char cell[14];
     menu_fill(fb, 4, y - 1, 312, 14, 2);
-    fw_draw_text(8, y, k ? "Cur Time" : (FW_CUR_CH & 1) ? "Cur CH2" : "Cur CH1", 0, 1, 0, fb);
+    fw_draw_text(8, y, ui_menu_text(k ? "Cur Time" : (FW_CUR_CH & 1) ? "Cur CH2" : "Cur CH1"), 0, 1, 0, fb);
     for (unsigned i = 0; i < 3; i++) {
         const char *v = k ? fw_cursor_time_text(FW_CUR_TIME(i)) : fw_cursor_volt_text(FW_CUR_VOLT(i), FW_CUR_CH & 1);
         cell[0] = tag[i];
@@ -1302,7 +1334,7 @@ static void quick_draw(uint8_t *fb, int y)
     for (unsigned k = 0; k < 4; k++) {
         if (k == on)
             menu_fill(fb, 4 + 78 * (int)k, y - 1, 77, 14, 1);
-        fw_draw_text(8 + 78 * (int)k, y, name[k], 0, k == on ? 2 : 1, 0, fb);
+        fw_draw_text(8 + 78 * (int)k, y, ui_menu_text(name[k]), 0, k == on ? 2 : 1, 0, fb);
     }
 }
 
@@ -1354,12 +1386,12 @@ static __attribute__((noinline)) void popup_draw(uint8_t *fb, int y)
         return;
     }
     if (sid == POP_LEGEND) {
-        p = line_put(p, end, legend[id - 0x17u]);
+        p = line_put(p, end, ui_menu_text(legend[id - 0x17u]));
     } else {
-        p = line_put(p, end, FW_STR(sid));
+        p = line_put(p, end, FW_STR_DISPLAY(sid));
         switch (id) {
         case FW_POP(0x1C):
-            v = FW_STR(0xB4);
+            v = FW_STR_DISPLAY(0xB4);
             break;
         case FW_POP(0x20):                        /* the position of the selected channel, as the Channel list shows it */
             if (end - p > MENU_VALUE_MAX) {       /* (written in place: sm_divisions needs at most that) */

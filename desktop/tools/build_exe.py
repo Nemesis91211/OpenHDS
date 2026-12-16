@@ -165,7 +165,15 @@ def _selfcheck(log):
     import scopeapp
     import PySide6
     import libusb_package
+    from scopeapp import bundled
+    from scopeapp.package import PackageError
     package = os.path.dirname(os.path.abspath(scopeapp.__file__))
+    if bundled.PATH.is_file() or "--install" in sys.argv[1:]:
+        try:
+            firmware = bundled.read(bundled.PATH)
+            say(True, f"bundled firmware {firmware.model} {firmware.version} build {firmware.build}")
+        except PackageError as error:
+            say(False, f"bundled firmware: {error}")
     recordings = glob.glob(os.path.join(package, "simdata", "*.bin"))
     say(bool(recordings), f"simulator recordings: {len(recordings)} in {os.path.join(package, 'simdata')}")
     say(os.path.isfile(os.path.join(package, "icon.ico")), "scopeapp/icon.ico")

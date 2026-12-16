@@ -59,7 +59,7 @@ unsigned    theme_cur(void);                       /* 0..THEME_COUNT-1 */
 void        theme_set(unsigned n);                 /* keeps the grid level; a number that is none = Stock */
 unsigned    theme_grid(void);                      /* GRID_* */
 void        theme_grid_set(unsigned g);            /* keeps the theme; Normal writes the stock grey once */
-void        theme_grid_write(unsigned g);          /* palette register 0xCD, the plot's grid; nothing for Normal */
+void        theme_grid_write(unsigned g);          /* palette register 0xCD, the plot's grid */
 const char *theme_grid_name(unsigned g);
 
 #endif

@@ -146,6 +146,8 @@ def depth(name, path=()):
 roots = ['decode_task', 'overlay_flush', 'strip_poll', 'strip_step', 'meter_render', 'csv_hook', 'key_hook', 'dmm_key_hook', 'scpi_decode', 'scpi_memory', 'scpi_snap',
          'decode_menu_enter', 'decode_menu_label', 'decode_menu_key',
          'save_menu_enter', 'save_menu_label', 'save_menu_key']
+if getattr(bp.TARGET, "AUTO_PALETTE_CALL", None) is not None:
+    roots.append("scope_auto_palette")
 missing = [r for r in roots if r not in size]
 print('callbacks by call site:', {k: sorted(v) for k, v in sites.items()})
 print('functions with pointer calls:', ' '.join(sorted(indirect)))

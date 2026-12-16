@@ -39,6 +39,7 @@ def parse(argv=None):
                              + f" (default {models.DEFAULT.name})")
     parser.add_argument("--session", metavar="FILE", help="open this saved session at the start")
     parser.add_argument("--compact", action="store_true", help="start in the compact window")
+    parser.add_argument("--install", action="store_true", help="open the bundled OpenHDS installer")
     parser.add_argument("--keep", type=int, default=2000, metavar="N", help="captures the history keeps (default 2000)")
     parser.add_argument("--bridge", nargs="?", type=_port, const=5025, default=None, metavar="PORT",
                         help="switch the local SCPI bridge on: programs on this PC (pyvisa, scripts) send SCPI lines to "
@@ -137,6 +138,8 @@ def main(argv=None):
     if args.bridge is not None and not bench.bridge.start(args.bridge):
         print(f"SCPI bridge: {bench.bridge.error}", file=sys.stderr)
     client.open()
+    if args.install:
+        bench.update_clicked(install_bundled=True)
     code = app.exec()
     bench.shutdown()
     return code

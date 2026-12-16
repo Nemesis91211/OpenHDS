@@ -101,14 +101,19 @@ import targets                                       # noqa: E402  (tools/target
 TARGET = None
 
 
-def select(name=targets.DEFAULT):
+def select(name=targets.DEFAULT, chinese=False):
     """Make target `name` the one this module builds for: its table's names become this module's, and BOARD its board
     (tools/targets board(): the flash and RAM, the slot, the data pages; a05's and a08's are the 512 KB / 64 KB one)."""
     global TARGET, BOARD
     t = targets.load(name)
+    if chinese:
+        from c11_zh import layout
+        t = layout(t)
     regions = [r[0] for r in t.REGIONS]
-    for what, region in [("the first region, .data's load region and every new file's home", "FLASH"), ("TAIL", t.TAIL),
-                         ("FAR_REGION", t.FAR_REGION), ("SCPI_TABLE_REGION", t.SCPI_TABLE_REGION)]:
+    required = [("first code region", "FLASH"), ("TAIL", t.TAIL), ("FAR_REGION", t.FAR_REGION)]
+    if not chinese:
+        required.append(("SCPI_TABLE_REGION", t.SCPI_TABLE_REGION))
+    for what, region in required:
         if region not in regions:
             raise targets.TargetError(f"target {name!r}: REGIONS has no {region} ({what})")
     board = targets.board(t)                     # (raises TargetError if the table's board facts do not fit together)
@@ -292,12 +297,14 @@ def write_target_header(folder):
     opts = dict(DEFAULT_OPTIONS, **TARGET_OPTIONS.get(TARGET.NAME, {}))
     lines = [f"/* written by tools/build_patch.py from tools/targets/{TARGET.NAME}.py: what fw/fw_port.h describes */",
              f"#define FW_TARGET_{TARGET.NAME.upper()} 1",
+             f"#define FW_UI_ZH {int(getattr(TARGET, 'UI_ZH', False))}",
              f"#define FW_SID(n) {shift_macro('n', shift_steps(STRING_SHIFT))}",
              f"#define FW_POP(id) {shift_macro('id', shift_steps(POPUP_SHIFT))}",
              f"#define FW_REGION(r) {shift_macro('r', shift_steps(REGION_SHIFT))}",
              f"#define FW_STR_FIRST {ENGLISH * LANG_WORDS}",
              f"#define FW_STR_NONE 0x{STRINGS:02X}",
              f"#define FW_SETUP_N 0x{SETTINGS_SETUP_N:X}u",
+             f"#define FW_FLASH_SIZE 0x{targets.board(TARGET).FLASH_SIZE:X}u",
              f"#define FW_PROBE_V_RATIOS {PROBE_V_RATIOS}",
              f"#define FW_PROBE_A_RATIOS {PROBE_A_RATIOS}",
              f"#define FW_CSV_DECIMALS \"{CSV_DECIMALS}\""]
@@ -615,10 +622,12 @@ def main():
     ap.add_argument("--out", metavar="DIR", help=f"build folder (default fw/build for {targets.DEFAULT}, fw/build_<target> otherwise)")
     ap.add_argument("--build-id", type=int, metavar="N", help="the build id (default: seconds since 2026-01-01 00:00 UTC, now)")
     ap.add_argument("--trace", action="store_true", help="debug build with the FPGA write tracer (fw/trace.c)")
+    ap.add_argument("--ui-zh", action="store_true", help="HDS272S_1 V11.1.2 English and Simplified Chinese display")
+    ap.add_argument("--cjk-font", metavar="FILE", help="Noto Sans SC font file for additional display glyphs")
     args = ap.parse_args()
     trace = args.trace
     try:
-        select(args.target)
+        select(args.target, args.ui_zh)
     except targets.TargetError as e:
         sys.exit(f"build_patch.py: {e}")
     if args.out:
@@ -634,6 +643,8 @@ def main():
                os.path.join(FW, "strips.c"), os.path.join(FW, "strip_pixel.S"), os.path.join(FW, "wave_csv.c"),
                os.path.join(FW, "meter.c"), os.path.join(FW, "sensor.c"), os.path.join(FW, "keypad.c"),
                os.path.join(FW, "keepset.c")]             # (last: the placement of everything before it stays what it was)
+    if args.ui_zh:
+        sources.append(os.path.join(FW, "ui_zh.c"))
     # the report's build= field: tells tools/usb_update.py which build answers
     build_id = args.build_id if args.build_id is not None else int(time.time()) - 1767225600      # seconds since 2026-01-01 00:00 UTC
     print(f"build id {build_id}" + ("" if args.target == targets.DEFAULT else f", target {args.target}"))
@@ -745,29 +756,36 @@ def main():
         planned.append((a, a + len(data)))
 
     # 1. code
-    for addr, expect in GLYPH_LITERALS:
-        if word(addr) != expect:
-            sys.exit(f"{addr:#x}: expected glyph table literal {expect:#x} - wrong firmware?")
-    moved = pool_plan(orig, data)                 # (before any code is written: the regions' right to the pool)
+    moved = {}
+    if not args.ui_zh:
+        for addr, expect in GLYPH_LITERALS:
+            if word(addr) != expect:
+                sys.exit(f"{addr:#x}: expected glyph table literal {expect:#x} - wrong firmware?")
+        moved = pool_plan(orig, data)                 # (before any code is written: the regions' right to the pool)
     for name, _, lo, hi in REGIONS:
         if name == TAIL:                          # the whole end of the slot is written: code, then the fill
             put(lo, blobs[name] + bytes([TAIL_FILL]) * (hi - lo - len(blobs[name])))
         elif blobs[name]:
             put(lo, blobs[name])
-    for addr, expect in BESSEL_LITERALS:
-        if word(addr) != expect:
-            sys.exit(f"{addr:#x}: expected Bessel table literal {expect:#x} - wrong firmware?")
-        put(addr, struct.pack("<I", AMPALT_TABLE))
-    # 2. the strings: the English ones that only the tables point at move, every table is the English one
-    for old, new in moved.items():
-        n = orig.index(b"\0", old - BASE) - (old - BASE) + 1
-        put(new, orig[old - BASE:old - BASE + n])
-    eng = b"".join(struct.pack("<I", moved.get(p, p)) for p in
-                   struct.unpack_from(f"<{LANG_WORDS}I", orig, STR_TABLES + ENGLISH * LANG_WORDS * 4 - BASE))
-    for lang in range(STR_LANGS):
-        put(STR_TABLES + lang * LANG_WORDS * 4, eng)
-    for addr, _, _ in CJK_LISTS:                  # the code-point lists of the 3-byte characters end at once
-        put(addr, bytes(4))
+    if not args.ui_zh:
+        for addr, expect in BESSEL_LITERALS:
+            if word(addr) != expect:
+                sys.exit(f"{addr:#x}: expected Bessel table literal {expect:#x} - wrong firmware?")
+            put(addr, struct.pack("<I", AMPALT_TABLE))
+        # 2. the strings: the English ones that only the tables point at move, every table is the English one
+        for old, new in moved.items():
+            n = orig.index(b"\0", old - BASE) - (old - BASE) + 1
+            put(new, orig[old - BASE:old - BASE + n])
+        eng = b"".join(struct.pack("<I", moved.get(p, p)) for p in
+                       struct.unpack_from(f"<{LANG_WORDS}I", orig, STR_TABLES + ENGLISH * LANG_WORDS * 4 - BASE))
+        for lang in range(STR_LANGS):
+            put(STR_TABLES + lang * LANG_WORDS * 4, eng)
+        for addr, _, _ in CJK_LISTS:                  # the code-point lists of the 3-byte characters end at once
+            put(addr, bytes(4))
+    else:
+        from c11_zh import add_glyphs, patch_status_calls
+        add_glyphs(TARGET, orig, put, FW, args.cjk_font)
+        patch_status_calls(TARGET, orig, put, bl, syms)
     # 3. menu tables
     for addr, expect, sym in TABLE_PATCHES:
         if word(addr) != expect:
@@ -789,6 +807,12 @@ def main():
     if bytes(img[DMM_KEY_SITE - BASE:DMM_KEY_SITE - BASE + 4]) != bl(DMM_KEY_SITE, DMM_KEY_FN):
         sys.exit("multimeter key handler call not found - wrong firmware?")
     put(DMM_KEY_SITE, bl(DMM_KEY_SITE, syms["dmm_key_hook"]))
+    auto_palette = getattr(TARGET, "AUTO_PALETTE_CALL", None)
+    if auto_palette is not None:
+        site, loader = auto_palette
+        if bytes(img[site - BASE:site - BASE + 4]) != bl(site, loader):
+            sys.exit("Auto key palette reload call not found - wrong firmware?")
+        put(site, bl(site, syms["scope_auto_palette"]))
     # 5c. set_pixel: entry -> sp_entry, which runs the two replaced instructions and, for every pointer
     # that is not a strip tag, the stock code that follows them, which it has as a copy: the same 56 bytes
     at = PIXEL_SITE - BASE
@@ -860,16 +884,18 @@ def main():
         put(addr, bl(addr, syms[sym], link=False))
 
     # 8. the SCPI tree as a table in flash: last, so that the table is the tree of this very image.
-    # Its place: inside entries 2..112 of the 14-px glyph table (which the glyph literals alone
-    # reach), no code region, and still the stock bytes.
-    # The rest of those entries, up to SCPI_TABLE_SPARE, is the code region SCPI_TABLE_REGION (exactly that, nothing more).
-    base14, entries, stride = GLYPH14
     lo, hi = SCPI_TABLE
-    if (not base14 + 2 * stride <= lo < hi <= SCPI_TABLE_SPARE <= base14 + entries * stride or lo % 4 or
-            any(a < hi and lo < b for _, _, a, b in REGIONS) or
-            {r: (a, b) for r, _, a, b in REGIONS}.get(SCPI_TABLE_REGION) != (hi, SCPI_TABLE_SPARE) or
-            img[lo - BASE:hi - BASE] != orig[lo - BASE:hi - BASE]):
-        sys.exit("the place of the SCPI table is not free")
+    if args.ui_zh:
+        if not BASE + len(orig) <= lo < hi <= SLOT_END or img[lo - BASE:hi - BASE] != blank[lo - BASE:hi - BASE]:
+            sys.exit("the Chinese build's SCPI table must fit in the unused application tail")
+    else:
+        base14, entries, stride = GLYPH14
+        if (not base14 + 2 * stride <= lo < hi <= SCPI_TABLE_SPARE <= base14 + entries * stride or
+                {r: (a, b) for r, _, a, b in REGIONS}.get(SCPI_TABLE_REGION) != (hi, SCPI_TABLE_SPARE) or
+                img[lo - BASE:hi - BASE] != orig[lo - BASE:hi - BASE]):
+            sys.exit("the place of the SCPI table is not free")
+    if lo % 4 or any(a < hi and lo < b for _, _, a, b in REGIONS):
+        sys.exit("the SCPI table overlaps a code region or is unaligned")
     open(os.path.join(BUILD, "mcu_app_pre_scpi.bin"), "wb").write(img)
     planned += scpi_rework(img, [(a, b) for _, _, a, b in REGIONS])
     # 8b. the handlers the stock tree lacks -> our stand-ins (fw/decode_ui.c scpi_no_set / scpi_no_query): the stock
@@ -882,15 +908,23 @@ def main():
     stray = [a for a in changed if not any(lo <= a < hi for lo, hi in planned)]
     if stray:
         sys.exit(f"bytes changed outside planned ranges: {[hex(a) for a in stray[:10]]}")
-    for i in range(STR_LANGS * LANG_WORDS):
-        new = word(STR_TABLES + 4 * i)
-        old = struct.unpack_from("<I", orig, STR_TABLES + (ENGLISH * LANG_WORDS + i % LANG_WORDS) * 4 - BASE)[0]
-        if (new != old or POOL_LO <= new < POOL_HI) and (
-                not POOL_LO <= new < POOL_HI or
-                img[new - BASE:img.index(b"\0", new - BASE) + 1] != orig[old - BASE:orig.index(b"\0", old - BASE) + 1]):
-            sys.exit(f"string table entry {i}: does not read as the English string {i % LANG_WORDS}")
-    print(f"{len(changed)} bytes changed, all inside the {len(planned)} planned ranges; "
-          f"{len(moved)} English strings moved, {STR_LANGS * LANG_WORDS} table entries read as the stock English strings")
+    if args.ui_zh:
+        start = STR_TABLES - BASE
+        end = start + STR_LANGS * LANG_WORDS * 4
+        pool = slice(POOL_LO - BASE, POOL_HI - BASE)
+        if img[start:end] != orig[start:end] or img[pool] != orig[pool]:
+            sys.exit("the stock language tables or string pool changed")
+        print(f"{len(changed)} bytes changed; stock language tables and string pool preserved")
+    else:
+        for i in range(STR_LANGS * LANG_WORDS):
+            new = word(STR_TABLES + 4 * i)
+            old = struct.unpack_from("<I", orig, STR_TABLES + (ENGLISH * LANG_WORDS + i % LANG_WORDS) * 4 - BASE)[0]
+            if (new != old or POOL_LO <= new < POOL_HI) and (
+                    not POOL_LO <= new < POOL_HI or
+                    img[new - BASE:img.index(b"\0", new - BASE) + 1] != orig[old - BASE:orig.index(b"\0", old - BASE) + 1]):
+                sys.exit(f"string table entry {i}: does not read as the English string {i % LANG_WORDS}")
+        print(f"{len(changed)} bytes changed, all inside the {len(planned)} planned ranges; "
+              f"{len(moved)} English strings moved, {STR_LANGS * LANG_WORDS} table entries read as the stock English strings")
     for lo, hi in planned:
         if hi - lo >= 64:
             n = sum(1 for a in range(lo, hi) if img[a - BASE] != blank[a - BASE])

@@ -702,7 +702,24 @@ sent; try again when it has ended. The bridge itself never asks the user anythin
 
 ### Firmware update
 
-Installs a firmware package (`Scope.upp`) on the scope without touching its keys: choose the file,
+The Windows build can include the bilingual OpenHDS installer for **HDS272S_1 V11.1.2**.
+Connect the instrument in HID command mode, then choose **Device → 安装 OpenHDS**. The same dialog
+opens when the app starts with `--install`. Click **安装**. An instrument running
+OpenHDS restarts automatically. With OWON's firmware, follow the dialog to hold **System** for
+about four seconds and switch the instrument off and on when the copy has been verified.
+On the instrument, briefly press **System** and use the left or right arrow on **语言 / Language**
+to select 简体中文 or English. The instrument saves the choice with its other settings.
+
+To make a Windows build with the installer, apply the project's patch to OWON's exact
+**HDS272S_1 V11.1.2** file from the root of the repository. The build collects the assembled
+package from that folder.
+
+```powershell
+py -3.12 tools/fwpatch.py apply "C:\path\to\OWON\Scope.upp" release/patches/HDS272S-V11.1.2-bilingual.hdspatch desktop/scopeapp/firmware/Scope.upp
+py -3.12 desktop/tools/build_exe.py
+```
+
+The regular **Update firmware** dialog installs a firmware package (`Scope.upp`) on the scope without touching its keys: choose the file,
 see which build the scope runs and which one is in the package, tick the confirmation, Install.
 The app then checks the package, asks the scope to become a USB drive, copies the package onto it
 and reads it back to prove the copy, waits for the scope to restart and install it, connects again

@@ -185,6 +185,8 @@ def use_target(name, build=None):
     sites = [(a, 4) for a, _ in T.BESSEL_LITERALS]
     sites += [(a, 4) for a in (T.BL_SITE, T.MAIN_SITE, T.KEY_SITE, T.DMM_KEY_SITE, T.PIXEL_SITE, T.RENDER_SITE, T.DMM_SITE,
                                T.CSV_SITE, T.KEEP_SITE, T.SCPI_NOP[0], *T.SCPI_LITERALS)]
+    if getattr(T, "AUTO_PALETTE_CALL", None) is not None:
+        sites.append((T.AUTO_PALETTE_CALL[0], 4))
     for old, movs, mov, lit, _, _, name_at, _ in T.SCPI_PATCHES:
         sites += [(movs, 2), (mov, 2), (lit, 4), (name_at, len(old) + 1)]
     sites += [(a, 4) for a, _, _ in T.TABLE_PATCHES] + [(T.AUTO_OFF_SITE, len(T.AUTO_OFF_NEW))]

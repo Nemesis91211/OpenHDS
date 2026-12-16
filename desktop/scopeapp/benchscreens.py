@@ -119,9 +119,10 @@ class OtherScreens:
             return "The flash backup is running. Let it finish first, or cancel it on the Device dialog's Backup page."
         return ""
 
-    def update_clicked(self):
+    def update_clicked(self, install_bundled=False):
         """User: Update firmware. Opens the update dialog; nothing is sent before Install."""
-        from .updater import Updater
+        from . import bundled
+        from .updater import Timing, Updater
         from .views.updatedialog import UpdateDialog
         if self.updater is not None and self.updater.phase == "running":
             return self.update_dialog.show()
@@ -134,8 +135,9 @@ class OtherScreens:
         if self.updater is not None:
             self.updater.close()
             self.updater.deleteLater()
-        self.updater = Updater(self.client, self._drives, connection=self.connection, timing=self.update_timing,
-                               log_dir=self.update_log_dir, parent=self)
+        timing = self.update_timing or (Timing(delay=75) if install_bundled else None)
+        self.updater = Updater(self.client, self._drives, connection=self.connection, timing=timing,
+                               log_dir=self.update_log_dir, parent=self, install_bundled=install_bundled)
         if self.update_dialog is None:
             d = self.update_dialog = UpdateDialog(self.window)
             d.chooseAsked.connect(self.choose_package)
@@ -145,7 +147,9 @@ class OtherScreens:
             d.finished.connect(lambda result: self._update_closed())
         self.updater.changed.connect(self._show_update)
         self.updater.finished.connect(self._update_finished)
-        if os.path.isfile(self.default_package):
+        if install_bundled:
+            self.updater.choose(bundled.PATH)
+        elif os.path.isfile(self.default_package):
             self.updater.choose(self.default_package)
         self.update_dialog.confirm.setChecked(False)        # every update is agreed to anew
         self._show_update()
@@ -165,9 +169,9 @@ class OtherScreens:
             self.updater.choose(path)
 
     def install_clicked(self):
-        """User: Install, with the confirmation ticked. From here the update runs by itself."""
+        """User: Install the bundled firmware or the confirmed firmware file."""
         u, blocked = self.updater, self._update_blocked()
-        if u is None or u.why_not(blocked) or not self.update_dialog.confirm.isChecked():
+        if u is None or u.why_not(blocked) or (not u.install_bundled and not self.update_dialog.confirm.isChecked()):
             return self._show_update()
         self.hold_live("update")
         if not u.start(blocked):

@@ -99,11 +99,13 @@ def copy_verified(drives, data, dst, attempts=2, say=None, progress=None):
     raise DriveError(f"{dst} still reads back wrong after {attempts} copies")
 
 
-def install_package(drives, src, root, say=None, progress=None):
+def install_package(drives, src, root, say=None, progress=None, expected_sha=None):
     """src -> <root>Scope.upp, verified. Fails before writing if it cannot fit."""
     dst = os.path.join(root, NAME_ON_DRIVE)
     with open(src, "rb") as f:
         data = f.read()
+    if expected_sha is not None and hashlib.sha256(data).hexdigest() != expected_sha:
+        raise DriveError("the firmware file changed after it was checked")
     # overwriting an old Scope.upp gives its clusters back first
     free = drives.space(root)[1] + (os.path.getsize(dst) if os.path.isfile(dst) else 0)
     if len(data) > free:

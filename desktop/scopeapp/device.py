@@ -99,6 +99,7 @@ class Device(QtCore.QObject):
             d.connectAsked.connect(self.toggle_connection)
             d.restartAsked.connect(self.restart)
             d.updateAsked.connect(self.update)
+            d.installAsked.connect(self.install)
             d.sendAsked.connect(self.send)
             d.speedAsked.connect(self.measure)
             d.logFileAsked.connect(self.open_log)
@@ -218,6 +219,9 @@ class Device(QtCore.QObject):
         """Update firmware: the update dialog takes over from here."""
         self.message = ""
         self.bench.update_clicked()
+
+    def install(self):
+        self.bench.update_clicked(install_bundled=True)
 
     def send(self, text):
         """The typed line. True when the command went to the link."""

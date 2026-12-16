@@ -64,10 +64,8 @@ unsigned theme_step(unsigned cur, int dir)
     return 0;
 }
 
-/* The grid of the plot is drawn by the FPGA in the colour of palette register 0xCD (stock 0x9CD3, a
- * grey; seen on the device: setting it to red turns exactly the grid dots red). No theme writes it;
- * the grid level does, on every pass, because the firmware reloads its palette at the start and on
- * the Auto key. */
+/* The FPGA draws the plot grid with register 0xCD (stock 0x9CD3). The grid level is independent
+ * of the theme and is reapplied after stock palette loads. */
 #define GRID_REG   0xCD
 #define GRID_STOCK 0x9CD3
 
@@ -101,7 +99,7 @@ void theme_set(unsigned n)
 void theme_grid_write(unsigned g)
 {
     static const uint16_t colour[GRID_COUNT] = {GRID_STOCK, 0x4A69, 0x0000, 0xCE79};
-    if (g != GRID_NORMAL && g < GRID_COUNT)
+    if (g < GRID_COUNT)
         fw_fpga_write(GRID_REG, colour[g]);
 }
 
@@ -109,7 +107,7 @@ void theme_grid_set(unsigned g)
 {
     FW_SET_THEME = (uint8_t)((g < GRID_COUNT ? g : 0) << 3 | theme_bits(theme_cur()));
     if (!theme_grid())
-        fw_fpga_write(GRID_REG, GRID_STOCK);      /* back to the stock grey: written once, here */
+        theme_grid_write(GRID_NORMAL);          /* back to the stock grey: written once, here */
 }
 
 const char *theme_grid_name(unsigned g)

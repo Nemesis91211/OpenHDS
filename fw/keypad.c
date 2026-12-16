@@ -6,6 +6,7 @@
 #include "menu.h"
 #include "ram2.h"
 #include "sensor.h"
+#include "ui_zh.h"
 
 #ifdef FW_TARGET_C06
 /* c06 (OWON's V6.1.0): the pad edits the sensors' settings, and that program has no meter of ours (the end of meter.c
@@ -285,7 +286,7 @@ static const char *kp_label(char k, char *one)
 {
     switch (k) {
     case 'D': return "Del";
-    case 'C': return "C";
+    case 'C': return UI_TEXT("C", "清");
     case 'S': return "+/-";
     case 'A': return "Aa";
     case 'K': return "OK";
@@ -318,7 +319,7 @@ static __attribute__((noinline)) void kp_keys(uint8_t *fb, int x0, int y0, int c
             menu_fill(fb, x, y, kw, ch - gap, sel ? K_SEL : K_KEY);
             if (sel)                              /* (a frame on the selected key only: each frame is two more colour runs */
                 kp_frame(fb, x, y, kw, ch - gap, K_MARK);   /* in every row, and the FPGA keeps about 8192 a frame) */
-            s = kp_label(k, one);
+            s = ui_menu_text(kp_label(k, one));
             text_draw(fb, x + (kw - (int)text_w(s, 0)) / 2, y + (ch - gap - 14) / 2, s, 0,
                       sel ? K_MARK : kp_grey(k) ? K_DIM : k == 'K' ? K_GOOD : K_TEXT);
             c += span - 1;
@@ -328,7 +329,8 @@ static __attribute__((noinline)) void kp_keys(uint8_t *fb, int x0, int y0, int c
 void kp_draw(uint8_t *fb, int top)
 {
     unsigned rl = kp_rule();
-    const char *title = kp.bad ? KP_RULE[rl].rule : KP_RULE[rl].title;
+    const char *title = ui_menu_text(kp.bad ? KP_RULE[rl].rule : KP_RULE[rl].title);
+    const char *hint = ui_menu_text(KP_HINT);
     int tw = (int)text_w(kp.t, 0), x;
     if (kp.where == KP_CLOSED)
         return;
@@ -344,7 +346,7 @@ void kp_draw(uint8_t *fb, int top)
         text_draw(fb, x, top + 4, kp.t, 0, K_TEXT);
         if (!kp.fresh)
             menu_fill(fb, x + tw + 1, top + 4, 1, 14, K_MARK);
-        text_draw(fb, 314 - (int)text_w(KP_HINT, 0), top + 4, KP_HINT, 0, K_DIM);
+        text_draw(fb, 314 - (int)text_w(hint, 0), top + 4, hint, 0, K_DIM);
         kp_keys(fb, 4, top + 24, 24, 30, 2);
         return;
     }
@@ -360,6 +362,6 @@ void kp_draw(uint8_t *fb, int top)
     if (!kp.fresh)
         menu_fill(fb, KP_X0 + KP_W - 8, KP_FIELD_Y, 1, 14, K_MARK);
     kp_keys(fb, KP_X0 + 6, KP_KEYS_Y, 41, 26, 3);
-    text_draw(fb, KP_X0 + 6, KP_HINT_Y, KP_HINT, 0, K_DIM);
+    text_draw(fb, KP_X0 + 6, KP_HINT_Y, hint, 0, K_DIM);
 }
 #endif /* FW_TARGET_C06 */

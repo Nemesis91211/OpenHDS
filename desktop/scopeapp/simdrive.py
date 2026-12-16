@@ -127,4 +127,4 @@ class SimDrives:
             self.rejected += 1
             return
         self.installed = data
-        scope.build = found.build               # None: a firmware that reports no build number
+        scope.install_firmware(found.build)

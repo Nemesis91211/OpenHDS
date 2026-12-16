@@ -6,6 +6,7 @@
 #include "fw_api.h"
 #include "menu.h"
 #include "strip.h"
+#include "ui_zh.h"
 
 #define FONT     0
 #define X_SIDE   140                     /* left edge of the side panel */
@@ -170,7 +171,7 @@ void menu_draw(const menu_state_t *st, const menu_def_t *def, uint8_t *fb)
     menu_fill(fb, x0, Y1, X1 - x0 + 1, 1, C_FRAME);
     menu_fill(fb, x0, Y0, 1, Y1 - Y0 + 1, C_FRAME);
     menu_fill(fb, X1, Y0, 1, Y1 - Y0 + 1, C_FRAME);
-    fw_draw_text(x0 + PAD, Y_TITLE, def->title, FONT, C_MARK, 0, fb);
+    fw_draw_text(x0 + PAD, Y_TITLE, ui_menu_text(def->title), FONT, C_MARK, 0, fb);
     p = put_num(t, st->sel + 1u);                 /* "6/12": where the selection is */
     *p++ = '/';
     *put_num(p, def->nrows) = 0;
@@ -192,9 +193,9 @@ void menu_draw(const menu_state_t *st, const menu_def_t *def, uint8_t *fb)
             menu_fill(fb, x0 + 2, y, 1, ROW_H, C_FRAME);
             menu_fill(fb, X1 - 2, y, 1, ROW_H, C_FRAME);
         }
-        fw_draw_text(x0 + PAD, y + 2, def->label(row), FONT, ink, 0, fb);
+        fw_draw_text(x0 + PAD, y + 2, ui_menu_text(def->label(row)), FONT, ink, 0, fb);
         if (kind == MV_TEXT) {
-            text_right(fb, y + 2, t, grey ? ink : sel ? C_MARK : C_TEXT);
+            text_right(fb, y + 2, ui_menu_text(t), grey ? ink : sel ? C_MARK : C_TEXT);
         } else {                                  /* a switch: 22 x 10 track, 8 x 8 knob */
             int sx = X1 - PAD - 22, on = kind == MV_ON, lit = on && !grey;
             menu_fill(fb, sx, y + 4, 22, 10, lit ? C_MARK : C_OFF);
@@ -209,7 +210,7 @@ void menu_note(const menu_state_t *st, const char *text, uint8_t *fb)
         return;
     int x0 = left_edge(st);
     menu_fill(fb, x0 + 1, Y0 + 1, X1 - x0 - 1, Y_ROWS - Y0 - 2, C_MARK);
-    fw_draw_text(x0 + PAD, Y_TITLE, text, FONT, C_BACK, 0, fb);
+    fw_draw_text(x0 + PAD, Y_TITLE, ui_menu_text(text), FONT, C_BACK, 0, fb);
 }
 
 int menu_key(menu_state_t *st, const menu_def_t *def, int key)

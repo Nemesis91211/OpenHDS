@@ -1166,6 +1166,7 @@ static const char *f_str(int id)                         /* the English string t
     return "?";
 }
 #define FW_STR(id)          (f_str(id))
+#define FW_STR_DISPLAY(id)  FW_STR(id)
 #define FW_SET_BRIGHT       (f_bright)
 #define FW_SET_BACKLIGHT    (f_backlight)
 #define FW_SET_MENUTIME     (f_menutime)

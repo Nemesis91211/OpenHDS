@@ -316,6 +316,8 @@ def image(build, tool, T):
                           ("display task: multimeter renderer", T.DMM_SITE, "dmm_hook"), ("wave file: export", T.CSV_SITE, "csv_hook"),
                           ("start-up: the upgraded word", T.KEEP_SITE, "keepset")]:
         call_site(what, at, sym)
+    if getattr(T, "AUTO_PALETTE_CALL", None) is not None:
+        call_site("scope Auto key: palette reload", T.AUTO_PALETTE_CALL[0], "scope_auto_palette")
     call_site("set_pixel entry", T.PIXEL_SITE, "sp_entry", link=False)
     for at, old, sym in T.TABLE_PATCHES:
         if word(orig, at) != old or word(img, at) != syms[sym] | 1 or not in_patch(syms[sym]):

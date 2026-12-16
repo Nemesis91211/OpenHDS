@@ -7,7 +7,7 @@ hands it (`show_state`, `set_log`, `show_menus`, `show_bridge`, `show_backup`) a
 """
 from PySide6 import QtCore, QtWidgets
 
-from .. import drivefiles, theme
+from .. import bundled, drivefiles, theme
 from ..widgets.basic import Check, button, frame, hbox, heading, label, spin_box, vbox
 from ..widgets.controls import Segmented
 from ..flashbackup import WARNING
@@ -23,6 +23,7 @@ class DeviceDialog(DialogShell):
     connectAsked = QtCore.Signal()
     restartAsked = QtCore.Signal()
     updateAsked = QtCore.Signal()
+    installAsked = QtCore.Signal()
     sendAsked = QtCore.Signal(str)
     speedAsked = QtCore.Signal()
     logFileAsked = QtCore.Signal()
@@ -77,10 +78,12 @@ class DeviceDialog(DialogShell):
         self.connect_button = button("Disconnect", tip="Let go of the USB link, or take it again")
         self.restart = button("Restart scope", tip="Restart the scope through its bootloader (asks first)")
         self.update_button = button("Update firmware", icon="arrow", tip="Install a firmware package on the scope")
+        self.install_button = button("安装 OpenHDS", tip="为 HDS272S V11.1.2 安装内置中英文固件")
+        self.install_button.setVisible(bundled.PATH.is_file())
         self.note = label("Disconnect frees the USB link for the command-line tools. Only one program can hold it.",
                           12.5, theme.MUTED)
         self.note.setWordWrap(True)
-        for w in (self.connect_button, self.restart, self.update_button):
+        for w in (self.connect_button, self.restart, self.update_button, self.install_button):
             row.addWidget(w)
         row.addWidget(self.note, 1)
         column.addLayout(row)
@@ -91,6 +94,7 @@ class DeviceDialog(DialogShell):
         self.connect_button.clicked.connect(self.connectAsked)
         self.restart.clicked.connect(self.restartAsked)
         self.update_button.clicked.connect(self.updateAsked)
+        self.install_button.clicked.connect(self.installAsked)
         return column
 
     def _pages(self):

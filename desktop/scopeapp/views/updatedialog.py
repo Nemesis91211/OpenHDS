@@ -6,13 +6,16 @@ import time
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from .. import builds, theme, updater as up
+from .. import builds, bundled, theme, updater as up
 from ..widgets.basic import Check, IconLabel, button, frame, hbox, heading, label, vbox
 from ..widgets.dialog import Bar, DialogShell
 
 SIZE = (640, 600)
 TITLES = {"before": "Firmware update", "running": "Firmware update: installing", "done": "Firmware update: installed",
           "failed": "Firmware update: not confirmed"}
+INSTALL_TITLES = {"before": "安装 OpenHDS", "running": "正在安装 OpenHDS", "done": "OpenHDS 已安装",
+                  "failed": "OpenHDS 安装未确认"}
+INSTALL_STEPS = ("检查固件和型号", "进入 USB 升级模式", "复制并校验固件", "重启并写入固件", "重连并核对构建号")
 LOCKED = ("Leave the USB cable in and the scope switched on. Oscilloscope, Remote and the other controls are locked until "
           "this ends, and the scope shows as a drive, not as a scope, until it restarts.")
 
@@ -83,6 +86,7 @@ class UpdateDialog(DialogShell):
         super().__init__(TITLES["before"], SIZE, parent)
         self.state = "before"
         self._can_start = False
+        self._needs_confirmation = True
         self._build_result()
         self._build_cards()
         self._build_file()
@@ -164,9 +168,9 @@ class UpdateDialog(DialogShell):
         self.info = frame("statusbox")
         row = hbox(self.info, 10, (12, 10, 12, 10))
         row.addWidget(IconLabel("lock", 15, theme.TEXT), 0, QtCore.Qt.AlignTop)
-        info_text = label(LOCKED, 13, theme.TEXT)
-        info_text.setWordWrap(True)
-        row.addWidget(info_text, 1)
+        self.info_text = label(LOCKED, 13, theme.TEXT)
+        self.info_text.setWordWrap(True)
+        row.addWidget(self.info_text, 1)
         self.body.addWidget(self.info)
         self.confirm = Check("")
         self.body.addWidget(self.confirm)
@@ -205,7 +209,8 @@ class UpdateDialog(DialogShell):
     # ---- showing ----
 
     def _enable_install(self):
-        self.install.setEnabled(self.state == "before" and self._can_start and self.confirm.isChecked())
+        self.install.setEnabled(self.state == "before" and self._can_start
+                                and (not self._needs_confirmation or self.confirm.isChecked()))
 
     def show_state(self, updater, why_not=""):
         """Lay out the Updater's state. why_not: why Install is not possible now ("" when it is)."""
@@ -217,7 +222,10 @@ class UpdateDialog(DialogShell):
         else:
             state = "done" if outcome is not None and outcome.confirmed else "failed"
         self.state = state
-        self.set_title(TITLES[state])
+        install_mode = updater.install_bundled
+        self._needs_confirmation = not install_mode
+        manual = updater.manual_install
+        self.set_title((INSTALL_TITLES if install_mode else TITLES)[state])
         self.set_closable(state != "running")
         package = updater.package
         timing = updater.timing
@@ -239,10 +247,14 @@ class UpdateDialog(DialogShell):
             self.package_card.set("Package", "–", "none chosen")
         else:
             word = "installed" if state == "done" else updater.comparison()
-            self.package_card.set("Package", str(package.build) if package.build is not None else "no patch build",
-                                  " · ".join(x for x in (builds.day(package.build), word) if x))
+            if install_mode:
+                self.package_card.set("内置中英文固件", str(package.build), f"{bundled.MODEL} {bundled.VERSION}")
+            else:
+                self.package_card.set("Package", str(package.build) if package.build is not None else "no patch build",
+                                      " · ".join(x for x in (builds.day(package.build), word) if x))
         # the file
         self.file_row.setVisible(state == "before")
+        self.choose.setVisible(not install_mode)
         if package is not None:
             m = package.modified
             self.file.setText(f"{short_path(package.path)} · {size_text(package.size)} · {m.day} "
@@ -256,8 +268,11 @@ class UpdateDialog(DialogShell):
                     up.COPY: f"about {timing.expected[up.COPY]:.0f} s",
                     up.RESTART: f"{timing.delay} s after it was asked, then about {timing.expected[up.RESTART]:.0f} s",
                     up.CONFIRM: ""}
-        for step in updater.steps:
+        if manual:
+            expected[up.ARM] = expected[up.RESTART] = ""
+        for i, step in enumerate(updater.steps):
             mark, name, note = self.steps[step.key]
+            name.setText(INSTALL_STEPS[i] if install_mode else step.title)
             mark.set_state(step.state)
             bold = step.state in ("doing", "failed")
             name.setFont(theme.ui_font(14, 600 if bold else 400))
@@ -285,7 +300,13 @@ class UpdateDialog(DialogShell):
             self.detail.setText(outcome.detail)
         self.warn.setVisible(state == "before")
         self.info.setVisible(state == "running")
-        self.confirm.setVisible(state == "before")
+        self.warn_text.setText("适用于 HDS272S V11.1.2。安装前请备份仪器盘上的文件并保持供电。"
+                               if install_mode else up.WARNING)
+        if manual:
+            self.info_text.setText("复制开始后请保持仪器开机和 USB 连接，等软件提示后再重启。")
+        else:
+            self.info_text.setText("请保持仪器开机和 USB 连接。安装程序会自动重启仪器。" if install_mode else LOCKED)
+        self.confirm.setVisible(state == "before" and self._needs_confirmation)
         if package is not None:
             build = f"build {package.build}" if package.build is not None else "this package"
             text = f"I have read this and want to install {build}"
@@ -304,24 +325,34 @@ class UpdateDialog(DialogShell):
         total = timing.delay + timing.expected[up.RESTART] + timing.settle
         if state == "running":
             left = updater.remaining()
-            self.times.setText(f"{updater.elapsed():.1f} s so far" + (f" · about {left:.0f} s to go" if left is not None else ""))
+            self.times.setText(f"已用 {updater.elapsed():.1f} 秒" if manual else
+                               f"{updater.elapsed():.1f} s so far" + (f" · about {left:.0f} s to go" if left is not None else ""))
         elif state == "done":
-            self.times.setText(f"{updater.elapsed():.1f} s in all · the install reset the scope's settings")
+            self.times.setText(f"用时 {updater.elapsed():.1f} 秒" if install_mode else
+                               f"{updater.elapsed():.1f} s in all · the install reset the scope's settings")
         elif state == "failed" and updater.started is not None:
             self.times.setText(f"{updater.elapsed():.1f} s so far" if updater.looking else f"{updater.elapsed():.1f} s in all")
         self.times.setVisible(state != "before")
         if state == "before":
-            self.foot_text.setText(f"About {total:.0f} s in all: the scope restarts {timing.delay} s after it is asked, "
-                                   f"whatever the copy takes. The rest of the app is locked meanwhile.")
+            if manual:
+                self.foot_text.setText("原厂固件首次安装需按提示长按 System 键。复制完成后，关机再开机。")
+            elif install_mode:
+                self.foot_text.setText(f"已安装 OpenHDS 的仪器会自动更新，约 {total:.0f} 秒。")
+            else:
+                self.foot_text.setText(f"About {total:.0f} s in all: the scope restarts {timing.delay} s after it is asked, "
+                                       f"whatever the copy takes. The rest of the app is locked meanwhile.")
         elif state == "failed" and updater.looking and updater.last_look is not None:
             ago = (time.perf_counter() - updater.last_look) * timing.speed
             self.foot_text.setText(f"still looking · last try {ago:.0f} s ago")
         else:
             self.foot_text.setText("")
         self.cancel.setVisible(state != "done")
-        self.cancel.setText("Cancel" if state == "before" else "Close")
+        self.cancel.setText(("取消" if state == "before" else "关闭") if install_mode else
+                            ("Cancel" if state == "before" else "Close"))
         self.cancel.setEnabled(state != "running")
         self.install.setVisible(state == "before")
+        self.install.setText("安装" if install_mode else "Install")
+        self.close_done.setText("完成" if install_mode else "Close")
         self.close_done.setVisible(state == "done")
         self.look.setVisible(state == "failed" and updater.looking)
         self.log_button.setVisible(state in ("done", "failed") and bool(updater.log_path))

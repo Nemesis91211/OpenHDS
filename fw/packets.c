@@ -1,5 +1,7 @@
 #include "packets.h"
 #include "proto.h"
+#include "fw_port.h"
+#include "ui_zh.h"
 
 static uint8_t g_proto;                            /* protocol the event list came from */
 
@@ -13,6 +15,7 @@ void pkt_proto(int proto)
 typedef struct {
     char *p, *end;
     void (*put)(int);
+    int display;
 } out_t;
 
 static void oc(out_t *o, char c)
@@ -25,6 +28,20 @@ static void oc(out_t *o, char c)
 
 static void os(out_t *o, const char *s)
 {
+#if FW_UI_ZH
+    if (o->display) {
+        s = ui_menu_text(s);
+        while (*s) {
+            unsigned lead = (unsigned char)*s;
+            int n = lead < 0x80 ? 1 : lead < 0xE0 ? 2 : 3;
+            if (o->end - o->p < n)
+                return;
+            while (n--)
+                *o->p++ = *s++;
+        }
+        return;
+    }
+#endif
     while (*s)
         oc(o, *s++);
 }
@@ -651,7 +668,7 @@ static void other_line(out_t *o, const dec_t *d, const pkt_t *p, int kind, unsig
 int pkt_line(const dec_t *d, unsigned k, unsigned page, int view, unsigned line, char *buf)
 {
     pkt_t p;
-    out_t o = {buf, buf + PKT_LINE - 1, 0};
+    out_t o = {buf, buf + PKT_LINE - 1, 0, 1};
     if (!pkt_get(d, k, &p) || line > 3) {
         *buf = 0;
         return 0;
@@ -782,13 +799,13 @@ int pkt_line(const dec_t *d, unsigned k, unsigned page, int view, unsigned line,
 void pkt_emit(const dec_t *d, unsigned k, void (*put)(int))
 {
     pkt_t p;
-    out_t o = {0, 0, put};
+    out_t o = {0, 0, put, 0};
     if (!pkt_get(d, k, &p))
         return;
     int kind = pkt_kind(d, &p, VIEW_AUTO);
     if (kind >= PK_TEXT) {                         /* other protocols: header, then all bytes */
         char line[PKT_LINE];
-        out_t lo = {line, line + PKT_LINE - 1, 0};
+        out_t lo = {line, line + PKT_LINE - 1, 0, 0};
         other_line(&lo, d, &p, kind, 0, 0);
         *lo.p = 0;
         os(&o, line);
@@ -957,7 +974,7 @@ int pkt_of(const dec_t *d, unsigned ev, pkt_t *p)
 
 unsigned pkt_field(const dec_t *d, const pkt_t *p, unsigned j, char *out)
 {
-    out_t o = {out, out + PKT_FIELD - 1, 0};
+    out_t o = {out, out + PKT_FIELD - 1, 0, 1};
     unsigned len = 1, pdl;
     int kind = pkt_kind(d, p, VIEW_AUTO);
     *out = 0;
@@ -1047,9 +1064,9 @@ int pkt_log(const dec_t *d, unsigned k, plog_t *e)
     return 1;
 }
 
-void plog_summary(const plog_t *e, char *out)
+static void plog_summary_text(const plog_t *e, char *out, int display)
 {
-    out_t o = {out, out + PLOG_TEXT - 1, 0};
+    out_t o = {out, out + PLOG_TEXT - 1, 0, display};
     unsigned kind = e->kind & LK_KIND;
     switch (kind) {
     case LK_DMX:
@@ -1098,9 +1115,9 @@ void plog_summary(const plog_t *e, char *out)
     *o.p = 0;
 }
 
-int plog_result(const plog_t *e, char *out, char sep)
+static int plog_result_text(const plog_t *e, char *out, char sep, int display)
 {
-    out_t o = {out, out + PLOG_RES - 1, 0};
+    out_t o = {out, out + PLOG_RES - 1, 0, display};
     unsigned count = e->errs ? e->errs : e->weak;
     os(&o, e->errs ? "framing" : e->kind & LK_SUM ? "checksum" : e->kind & LK_CUT ? "cut" : e->weak ? "unsure" : "ok");
     if (e->errs || (!(e->kind & (LK_SUM | LK_CUT)) && e->weak)) {
@@ -1109,6 +1126,26 @@ int plog_result(const plog_t *e, char *out, char sep)
     }
     *o.p = 0;
     return e->errs || (e->kind & LK_SUM);
+}
+
+void plog_summary(const plog_t *e, char *out)
+{
+    plog_summary_text(e, out, 0);
+}
+
+void plog_screen_summary(const plog_t *e, char *out)
+{
+    plog_summary_text(e, out, 1);
+}
+
+int plog_result(const plog_t *e, char *out, char sep)
+{
+    return plog_result_text(e, out, sep, 0);
+}
+
+void plog_screen_result(const plog_t *e, char *out)
+{
+    (void)plog_result_text(e, out, ' ', 1);
 }
 
 const char *filter_name(int filter)

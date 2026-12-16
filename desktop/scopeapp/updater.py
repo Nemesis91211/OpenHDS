@@ -45,7 +45,7 @@ from PySide6 import QtCore
 from scopelink import Firmware, parsers
 from scopelink.errors import ScopeLinkError
 
-from . import builds, drive, links, package
+from . import builds, bundled, drive, links, package
 
 FRESH_UP_MS = 60000                            # an uptime below this means it has just restarted
 STRIPS_READS = 5                               # status reads for st=0 after `:DECode X 0`, as tools/usb_update.py
@@ -176,13 +176,17 @@ class Updater(QtCore.QObject):
     _copyProgress = QtCore.Signal(float)
     _copyDone = QtCore.Signal(object, object, float)     # digest or None, problem or None, seconds
 
-    def __init__(self, client, drives, presence=None, connection=None, timing=None, log_dir=None, parent=None):
+    def __init__(self, client, drives, presence=None, connection=None, timing=None, log_dir=None, parent=None,
+                 install_bundled=False):
         super().__init__(parent)
         self.client, self.drives = client, drives
         self.presence = presence if presence is not None else client.presence
         self.connection = connection
         self.timing = timing or Timing()
         self.log_dir = log_dir or links.LOG_DIR
+        self.install_bundled = install_bundled
+        self._install_identity = None
+        self._manual_install = False
         self.package = None
         self.package_problem = ""
         self.phase = "idle"                     # idle, running, done
@@ -216,7 +220,7 @@ class Updater(QtCore.QObject):
         """Take a package file. False (and `package_problem`) when it is no intact package."""
         self.package, self.package_problem = None, ""
         try:
-            self.package = package.read(path)
+            self.package = bundled.read(path) if self.install_bundled else package.read(path)
         except package.PackageError as e:
             self.package_problem = f"{os.path.basename(path)}: {e}"
         self.changed.emit()
@@ -235,6 +239,13 @@ class Updater(QtCore.QObject):
             return "no patch build in it"
         return builds.compare(self.package.build, self.running_build)
 
+    @property
+    def manual_install(self):
+        if self.phase != "idle":
+            return self._manual_install
+        ident = self.client.identity
+        return self.install_bundled and ident is not None and ident.firmware is Firmware.STOCK
+
     def why_not(self, blocked=""):
         """Why the update cannot start now, or "". blocked: what the app says is in the way (a
         running capture loop or hunt)."""
@@ -246,12 +257,14 @@ class Updater(QtCore.QObject):
             return blocked
         c = self.client
         if not c.connected:
+            if self.install_bundled:
+                return "请连接并开机，等待软件在 HID 指令模式下识别仪器。"
             if self.presence is not None and self._present("drive"):
                 return ("The scope is in drive mode: an update is armed. Wait for it to restart, or switch it off "
                         "and on.")
             return "No scope connected."
         ident = c.identity
-        if not (ident.patch or ident.safe):
+        if not (ident.patch or ident.safe or self.manual_install):
             return ("This firmware cannot be asked to update itself: `:DECode UPDATE` comes with the patched firmware. "
                     "Use the scope's own update procedure.")
         if self.presence is None:
@@ -260,7 +273,11 @@ class Updater(QtCore.QObject):
             return self.package_problem or "No package chosen."
         wrong = package.mismatch(self.package, ident)
         if wrong:
+            if self.install_bundled:
+                return f"内置固件适用于 {bundled.MODEL} {bundled.VERSION}。{wrong}。"
             return f"This package is not for this scope: {wrong}."
+        if self.install_bundled and ident.build == self.package.build:
+            return "仪器已安装此构建。" + bundled.LANGUAGE_HELP
         return ""
 
     # ---- the log ----
@@ -328,6 +345,9 @@ class Updater(QtCore.QObject):
         """Run the update. Call only after the user has confirmed it. False when it cannot start."""
         if self.why_not(blocked):
             return False
+        self._manual_install = self.manual_install
+        ident = self.client.identity
+        self._install_identity = ident.idn if self.install_bundled else None
         self.phase, self.outcome, self.new = "running", None, None
         self.steps = [Step(key, title) for key, title in TITLES.items()]
         self.lines, self._copied, self._why_not_copied, self._letter = [], False, "", None
@@ -347,6 +367,24 @@ class Updater(QtCore.QObject):
             return self._stop_before(f"the package can no longer be read: {e}")
         if again.sha256 != self.package.sha256:
             return self._stop_before("the package file changed since it was chosen: choose it again")
+        if self.install_bundled:
+            try:
+                single = self.presence.count("control") == 1 and self.presence.count("drive") == 0
+            except (OSError, ValueError) as e:
+                return self._stop_before(f"USB device enumeration failed: {e}")
+            if not single:
+                return self._stop_before("connect exactly one scope in command mode before installing")
+        if self._manual_install:
+            self.old = Status(None, None, False)
+            self.drives.prepare()
+            self._before = set(self.drives.letters())
+            self.client.close()
+            self._end(CHECK)
+            self._begin(ARM, "请长按仪器 System 键约 4 秒")
+            self._sent_at = time.perf_counter()
+            self._stage = "drive"
+            self._timer.start()
+            return True
         try:
             self.client.query(":DECode", self._status_read)
         except ScopeLinkError as e:
@@ -446,9 +484,14 @@ class Updater(QtCore.QObject):
 
     def _tick_drive(self):
         t = self.timing
-        letter, why = drive.find_drive(self.drives, self._before)
+        letter, why = self._find_install_drive()
         if letter is None:
-            if time.perf_counter() - self._sent_at < t.s(t.drive_timeout):
+            timeout = 60.0 if self._manual_install else t.drive_timeout
+            if time.perf_counter() - self._sent_at < t.s(timeout):
+                return
+            if self._manual_install:
+                self._end(ARM, why, failed=True)
+                self._finish(Outcome(False, "未找到仪器升级盘。", why))
                 return
             names = getattr(self.presence, "names", ("the scope", "the drive"))
             if self._present("drive"):
@@ -464,10 +507,10 @@ class Updater(QtCore.QObject):
                      "and comes back unchanged.")
             return self._wait_for_restart()
         self._letter = letter
-        left = (self._restart_at - time.perf_counter()) * t.speed
+        left = self.seconds_to_restart()
         self._end(ARM, f"drive {letter}: after {(time.perf_counter() - self._sent_at) * t.speed:.1f} s")
-        self.say(f"{letter}: is the scope's drive, {left:.0f} s before it restarts")
-        if left < t.margin:                     # a restart in mid-write could damage the FAT
+        self.say(f"{letter}: is the scope's drive")
+        if left is not None and left < t.margin:  # a restart in mid-write could damage the FAT
             self._why_not_copied = (f"The drive appeared only {left:.0f} s before the restart: too late to start the "
                                     f"copy.")
             self._begin(COPY)
@@ -475,16 +518,28 @@ class Updater(QtCore.QObject):
             return self._wait_for_restart()
         self._begin(COPY)
         self._stage = "copying"
-        threading.Thread(target=self._copy_job, args=(self.package.path, self.drives.root(letter), letter),
+        threading.Thread(target=self._copy_job, args=(self.package, self.drives.root(letter), letter),
                          name="update-copy", daemon=True).start()
 
-    def _copy_job(self, src, root, letter):
+    def _find_install_drive(self):
+        if self.install_bundled:
+            try:
+                single = self.presence.count("drive") == 1 and self.presence.count("control") == 0
+            except (OSError, ValueError):
+                single = False
+            if not single:
+                return None, "请确保只有一台仪器进入 USB 升级模式。"
+            if len(self.drives.letters() - self._before) != 1:
+                return None, "等待 Windows 分配唯一的仪器升级盘符。"
+        return drive.find_drive(self.drives, self._before)
+
+    def _copy_job(self, firmware, root, letter):
         """In its own thread: the copy blocks for seconds."""
         started = time.perf_counter()
         notes = []
         try:
-            digest = drive.install_package(self.drives, src, root, say=notes.append,
-                                           progress=self._copyProgress.emit)
+            digest = drive.install_package(self.drives, firmware.path, root, say=notes.append,
+                                           progress=self._copyProgress.emit, expected_sha=firmware.sha256)
             problem = None
         except (OSError, drive.DriveError) as e:
             digest, problem = None, f"copy to {root} failed: {e}"
@@ -508,10 +563,13 @@ class Updater(QtCore.QObject):
         if self.phase != "running":
             return
         t = self.timing
-        left = (self._restart_at - time.perf_counter()) * t.speed
+        left = self.seconds_to_restart()
         if digest is None:
             self._why_not_copied = problem[0].upper() + problem[1:] + "."
             self._end(COPY, "the copy failed", failed=True)
+            if self._manual_install:
+                self._finish(Outcome(False, "安装包复制失败。", problem))
+                return
             self.say(problem + ". The scope restarts by itself after the delay; its bootloader rejects a package "
                      "with a wrong CRC.")
         else:
@@ -519,13 +577,17 @@ class Updater(QtCore.QObject):
             self.step(COPY).fraction = 1.0
             self._end(COPY, f"{seconds * t.speed:.1f} s · verified")
             self.say(f"{self.package.path} -> {self.drives.root(self._letter)}{package.NAME_ON_DRIVE}, "
-                     f"{self.package.size} bytes, verified (sha256 {digest[:16]}..); {left:.0f} s before the restart")
-            if left < t.margin:
+                     f"{self.package.size} bytes, verified (sha256 {digest[:16]}..)")
+            if self._manual_install:
+                self._restart_at = time.perf_counter()
+            if left is not None and left < t.margin:
                 self.say(f"WARNING: under {t.margin:.0f} s were left: the restart may have raced the copy.")
         self._wait_for_restart()
 
     def _wait_for_restart(self):
         self._begin(RESTART)
+        if self._manual_install:
+            self.step(RESTART).note = "复制完成。请将仪器关机再开机。"
         self._stage = "return"
         self.looking = True
         self._next_look = self._restart_at
@@ -564,7 +626,8 @@ class Updater(QtCore.QObject):
                 step.note = "back on USB, starting up"
                 return
             waited = (now - self._restart_at) * t.speed
-            step.note = f"no USB device after {waited:.0f} s"
+            if not self._manual_install:
+                step.note = f"no USB device after {waited:.0f} s"
             if self.outcome is None and waited >= t.unconfirmed_after:
                 self._not_back(waited)
 
@@ -594,11 +657,16 @@ class Updater(QtCore.QObject):
         self.finished.emit()
 
     def _link_changed(self, state, reason):
+        if self.phase == "idle":
+            self.changed.emit()
+            return
         if self._stage != "return" or not self.looking:
             return
         t = self.timing
         if state == "connected":
             ident = self.client.identity
+            if self.install_bundled and (ident.idn != self._install_identity or package.mismatch(self.package, ident)):
+                return self._fail_return("重连后识别到另一台仪器，无法确认本次安装。")
             step = self.step(RESTART)
             step.state = "done"
             step.seconds = time.perf_counter() - self._restart_at
@@ -639,6 +707,9 @@ class Updater(QtCore.QObject):
         self.new = new
         elapsed_ms = (time.perf_counter() - self._sent_at) * 1000 * self.timing.speed
         outcome = judge(self.old, new, self.package.build, self._copied, elapsed_ms, self._why_not_copied)
+        if self.install_bundled and outcome.confirmed:
+            outcome.headline = f"OpenHDS 安装成功（构建 {new.build}）"
+            outcome.detail = bundled.LANGUAGE_HELP
         self._end(CONFIRM, f"build {builds.text(new.build)}", failed=not outcome.confirmed)
         self.say(f"build before: {builds.text(self.old.build)}; build after: {builds.text(new.build)}"
                  + (f" (up {new.up_ms} ms)" if new.up_ms is not None else ""))

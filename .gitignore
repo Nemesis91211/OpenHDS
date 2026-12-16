@@ -1,6 +1,7 @@
 # OWON's firmware in any form: never commit it
 *.upp
 /extracted/
+/external/c11_extracted/
 /fw/build/
 /backups/
 /ghidra/

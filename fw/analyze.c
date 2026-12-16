@@ -12,8 +12,9 @@
 #include <stdint.h>
 #include "menu.h"
 #include "strips.h"
-#include "analyze.h"
 #include "fw_api.h"
+#include "analyze.h"
+#include "ui_zh.h"
 #include "packets.h"                     /* PKT_LINE */
 #include "sintab.h"
 
@@ -632,7 +633,9 @@ static int run_meas(ana_t *a, int ch, uint32_t n)
 /* Honest values (2026-12-06, from the OpenOSC comparison): "~" before the frequency and the duty when the record holds
  * fewer than two whole periods (under three rising edges); ">" before the overshoot (preshoot) when the record reaches
  * the top (bottom) of the ADC's range: the real peak was higher than what was captured. */
-static int meas_line(const ana_t *a, int ch, unsigned line, char *o)
+#define ANA_TEXT(en, zh) (screen ? UI_TEXT(en, zh) : (en))
+
+static int meas_line(const ana_t *a, int ch, unsigned line, char *o, int screen)
 {
     const mres_t *r = &a->m[line == 2];
     float sp = 1.0f / (float)a->rate, amp = r->top - r->base;
@@ -646,23 +649,23 @@ static int meas_line(const ana_t *a, int ch, unsigned line, char *o)
         p = put_s(put_s(p, src(line == 2 ? ch ^ 1 : ch)), " ");
         p = put_eng(r->per > 0.0f ? put_s(p, few) : p, r->per > 0.0f ? (float)a->rate / r->per : 0.0f, "Hz  ");
         if (line == 0)
-            p = put_eng(put_s(p, "T "), r->per * sp, "s  ");
-        p = put_s(p, "duty ");
+            p = put_eng(put_s(p, ANA_TEXT("T ", "周期 ")), r->per * sp, "s  ");
+        p = put_s(p, ANA_TEXT("duty ", "占空比 "));
         p = duty(r) >= 0.0f ? put_fix1(put_s(p, few), duty(r), "%") : put_s(p, "--");
         if (line == 0) {
-            p = put_s(p, "  +W ");
+            p = put_s(p, ANA_TEXT("  +W ", " 正脉宽 "));
             p = put_eng(p, r->pw * sp, "s");
         } else if (a->m[0].nr && r->nr) {
-            p = put_s(p, "  dly ");
+            p = put_s(p, ANA_TEXT("  dly ", " 延时 "));
             p = put_eng(p, a->delay * sp, "s ");
-            p = a->m[0].per > 0.0f ? put_fix1(p, 360.0f * a->delay / a->m[0].per, "deg") : p;
+            p = a->m[0].per > 0.0f ? put_fix1(p, 360.0f * a->delay / a->m[0].per, ANA_TEXT("deg", "deg")) : p;
         }
         break;
     case 1:
-        p = put_s(p, "rise ");                       /* under one sample: only a bound */
-        p = put_eng(r->rise < 1.0f && r->rise > 0.0f ? put_s(p, "<") : p, r->rise < 1.0f && r->rise > 0.0f ? sp : r->rise * sp, "s  fall ");
-        p = put_eng(r->fall < 1.0f && r->fall > 0.0f ? put_s(p, "<") : p, r->fall < 1.0f && r->fall > 0.0f ? sp : r->fall * sp, "s  over ");
-        p = put_fix1(r->mx >= 127 ? put_s(p, ">") : p, amp > 0.0f ? 100.0f * ((float)r->mx - r->top) / amp : 0.0f, "%  pre ");
+        p = put_s(p, ANA_TEXT("rise ", "上升 "));                       /* under one sample: only a bound */
+        p = put_eng(r->rise < 1.0f && r->rise > 0.0f ? put_s(p, "<") : p, r->rise < 1.0f && r->rise > 0.0f ? sp : r->rise * sp, ANA_TEXT("s  fall ", "s 下降 "));
+        p = put_eng(r->fall < 1.0f && r->fall > 0.0f ? put_s(p, "<") : p, r->fall < 1.0f && r->fall > 0.0f ? sp : r->fall * sp, ANA_TEXT("s  over ", "s 过冲 "));
+        p = put_fix1(r->mx >= 127 ? put_s(p, ">") : p, amp > 0.0f ? 100.0f * ((float)r->mx - r->top) / amp : 0.0f, ANA_TEXT("%  pre ", "% 反冲 "));
         p = put_fix1(r->mn <= -127 ? put_s(p, ">") : p, amp > 0.0f ? 100.0f * (r->base - (float)r->mn) / amp : 0.0f, "%");
         break;
     case 3:
@@ -672,7 +675,7 @@ static int meas_line(const ana_t *a, int ch, unsigned line, char *o)
         p = put_u(p, a->runs);
         p = put_s(p, "  ");
         p = put_eng(p, a->st[0].lo, "Hz..");
-        p = put_eng(p, a->st[0].hi, "Hz  rise ");
+        p = put_eng(p, a->st[0].hi, ANA_TEXT("Hz  rise ", "Hz 上升 "));
         if (a->st[2].hi < sp) {                      /* all under one sample */
             p = put_eng(put_s(p, "<"), sp, "s");
         } else {
@@ -685,13 +688,13 @@ static int meas_line(const ana_t *a, int ch, unsigned line, char *o)
             return 0;
         p = put_s(p, "CH2/CH1 ");
         if (a->gain_db <= -99.0f) {                  /* nothing of the frequency on CH2: no number */
-            p = put_eng(put_s(p, "no output at "), (float)a->rate / a->m[0].per, "Hz");
+            p = put_eng(put_s(p, ANA_TEXT("no output at ", "无输出 ")), (float)a->rate / a->m[0].per, "Hz");
             break;
         }
         p = put_fix1(p, a->gain_db, "dB ");
-        p = put_fix1(p, a->phase, "deg at ");
+        p = put_fix1(p, a->phase, ANA_TEXT("deg at ", "deg @ "));
         p = put_eng(p, (float)a->rate / a->m[0].per, "Hz");
-        p = put_s(p, a->gflag == GF_CLIP ? " clip" : a->gflag == GF_LOW ? " low" : "");
+        p = put_s(p, a->gflag == GF_CLIP ? ANA_TEXT(" clip", " 削顶") : a->gflag == GF_LOW ? ANA_TEXT(" low", " 偏低") : "");
         break;
     default:                                         /* (five lines of ANA_LINES) */
         return 0;
@@ -1449,18 +1452,18 @@ static __attribute__((noinline)) int run_pulse(ana_t *a, int opt, int ch, uint32
     return 1;
 }
 
-static int pulse_line(const ana_t *a, unsigned line, char *o)
+static int pulse_line(const ana_t *a, unsigned line, char *o, int screen)
 {
     static const char *const kind[] = {"", "short ", "long ", "runt "};
     const pref_t *r = &a->pr;
     char *p = o;
     switch (line) {
     case 0:                                       /* the limits as learnt */
-        p = put_s(p, "Pulse");
+        p = put_s(p, ANA_TEXT("Pulse", "脉冲"));
         for (int pol = 1; pol >= 0; pol--)
             if (r->w[pol][1] > 0.0f) {
                 float lo = r->w[pol][0], hi = r->w[pol][1];
-                p = put_s(p, pol ? "  +W " : "  -W ");
+                p = put_s(p, pol ? ANA_TEXT("  +W ", " 正脉宽 ") : ANA_TEXT("  -W ", " 负脉宽 "));
                 if (hi - lo <= 0.02f * hi) {
                     p = put_eng(p, 0.5f * (lo + hi), "s");
                 } else {
@@ -1470,20 +1473,20 @@ static int pulse_line(const ana_t *a, unsigned line, char *o)
             }
         break;
     case 1:
-        p = put_u(put_s(p, "pass "), a->runs - a->fails);
-        p = put_u(put_s(p, "  hit "), a->fails);
+        p = put_u(put_s(p, ANA_TEXT("pass ", "通过 ")), a->runs - a->fails);
+        p = put_u(put_s(p, ANA_TEXT("  hit ", " 命中 ")), a->fails);
         break;
     case 2:                                       /* this capture's find */
         if (!a->pk)
             return 0;
-        p = put_s(p, kind[a->pk >> 1 & 3]);
+        p = put_s(p, screen ? ui_menu_text(kind[a->pk >> 1 & 3]) : kind[a->pk >> 1 & 3]);
         p = put_s(p, a->pk & 1 ? "+" : "-");
         if (a->pk >> 1 != PK_RUNT)
-            p = put_eng(put_s(p, "W "), a->pw / (float)a->rate, "s");
+            p = put_eng(put_s(p, ANA_TEXT("W ", "宽 ")), a->pw / (float)a->rate, "s");
         if (a->pcol < COLS)
-            p = put_fix1(put_s(p, " at div "), (float)a->pcol / 25.0f, "");
+            p = put_fix1(put_s(p, ANA_TEXT(" at div ", " 位置 ")), (float)a->pcol / 25.0f, "");
         else
-            p = put_s(p, a->pcol == PCOL_LEFT ? ", left of the screen" : ", right of the screen");
+            p = put_s(p, a->pcol == PCOL_LEFT ? ANA_TEXT(", left of the screen", " 左侧超出屏幕") : ANA_TEXT(", right of the screen", " 右侧超出屏幕"));
         break;
     default:
         return 0;
@@ -1938,26 +1941,26 @@ int ana_bode_step(void *st)                          /* 1 = the sweep has ended 
     return 1;
 }
 
-static char *bode_point(char *p, const bode_t *b, unsigned k)   /* "1.592kHz -3.0dB -45.0deg" */
+static char *bode_point(char *p, const bode_t *b, unsigned k, int screen)   /* "1.592kHz -3.0dB -45.0deg" */
 {
     p = put_eng(p, bode_freq(b, k), "Hz ");
     if (BG(b)[k] == BP_NONE)
         return put_s(p, "--");
     if (BG(b)[k] == BP_NOOUT)
-        return put_s(p, "no output");
+        return put_s(p, ANA_TEXT("no output", "无输出"));
     p = put_fix1(p, (float)BG(b)[k] * 0.1f, "dB ");
-    p = put_fix1(p, (float)BP(b)[k] * 0.1f, "deg");
-    return put_s(p, pt_low(b, k) ? " low" : "");
+    p = put_fix1(p, (float)BP(b)[k] * 0.1f, ANA_TEXT("deg", "deg"));
+    return put_s(p, pt_low(b, k) ? ANA_TEXT(" low", " 偏低") : "");
 }
 
-static int bode_line(const bode_t *b, unsigned line, char *o)
+static int bode_line(const bode_t *b, unsigned line, char *o, int screen)
 {
     char *p = o;
     unsigned pk = 0, have = 0, cur = bode_cur(b), lows;
     if (b->cur && !cur) {                            /* (the freed area was lost after the sweep) */
         if (line)
             return 0;
-        *put_s(p, "The sweep's points are gone: Run again") = 0;
+        *put_s(p, ANA_TEXT("The sweep's points are gone: Run again", "扫描结果已清除，请重新运行")) = 0;
         return 1;
     }
     if (line < 2)                                    /* (not for each of the points' lines: the list asks for every one) */
@@ -1968,17 +1971,17 @@ static int bode_line(const bode_t *b, unsigned line, char *o)
             }
     switch (line) {
     case 0:
-        p = put_u(put_s(p, "Bode "), cur);
+        p = put_u(put_s(p, ANA_TEXT("Bode ", "波特 ")), cur);
         p = put_u(put_s(p, "/"), b->n);
         if (b->on) {                                 /* the point just taken */
             if (b->rf & RF_REF)
-                p = put_s(p, " refining");
+                p = put_s(p, ANA_TEXT(" refining", " 细化中"));
             else if (cur)
-                p = bode_point(put_s(p, " "), b, cur - 1u);
+                p = bode_point(put_s(p, " "), b, cur - 1u, screen);
             break;
         }
         if (cur < b->n) {
-            p = put_s(p, " stopped");
+            p = put_s(p, ANA_TEXT(" stopped", " 已停"));
             break;
         }
         /* Not one point with a sine on the output's channel: the numbers are that channel's noise against the input.
@@ -1986,7 +1989,7 @@ static int bode_line(const bode_t *b, unsigned line, char *o)
         for (lows = 0; lows < cur && pt_low(b, lows); lows++)
             ;
         if (lows == cur) {
-            p = put_s(put_s(p, "  no signal on CH"), b->rf & RF_IN2 ? "1 (the output)" : "2 (the output)");
+            p = put_s(put_s(p, ANA_TEXT("  no signal on CH", " 无输出 CH")), b->rf & RF_IN2 ? ANA_TEXT("1 (the output)", "1") : ANA_TEXT("2 (the output)", "2"));
             break;
         }
         if (!have)
@@ -2002,7 +2005,7 @@ static int bode_line(const bode_t *b, unsigned line, char *o)
             float y = fr * db10(bode_freq(b, k + 1u) / bode_freq(b, k)) * 0.23025851f;   /* ln of the frequency ratio, x fr */
             float m = 1.0f + y * (1.0f + y * (0.5f + y * (0.16666667f + y * 0.041666667f)));
             p = put_eng(put_s(p, "  -3dB "), bode_freq(b, k) * m, "Hz ");
-            p = put_fix1(p, ((float)BP(b)[k] + fr * (float)(BP(b)[k + 1] - BP(b)[k])) * 0.1f, "deg");
+            p = put_fix1(p, ((float)BP(b)[k] + fr * (float)(BP(b)[k + 1] - BP(b)[k])) * 0.1f, ANA_TEXT("deg", "deg"));
             break;
         }
         if (p == p0) {                               /* no corner: the gain from its lowest to its highest */
@@ -2017,7 +2020,7 @@ static int bode_line(const bode_t *b, unsigned line, char *o)
     case 1:
         if (!have)
             return 0;
-        p = put_fix1(put_s(p, "highest "), (float)BG(b)[pk] * 0.1f, "dB at ");
+        p = put_fix1(put_s(p, ANA_TEXT("highest ", "峰值 ")), (float)BG(b)[pk] * 0.1f, ANA_TEXT("dB at ", "dB @ "));
         p = put_eng(p, bode_freq(b, pk), "Hz");
         break;
     case 2:
@@ -2025,13 +2028,13 @@ static int bode_line(const bode_t *b, unsigned line, char *o)
             return 0;
         p = put_s(pl_hz(p, bode_freq(b, 0)), "Hz..");
         p = put_u(put_s(pl_hz(p, bode_fend(b)), "Hz  "), b->ppd);
-        p = put_s(put_s(p, " a decade"), b->rf & RF_REF ? ", refined" : "");
+        p = put_s(put_s(p, ANA_TEXT(" a decade", " 点/十倍频")), b->rf & RF_REF ? ANA_TEXT(", refined", " 已细化") : "");
         break;
     default:
         if (line - 3u >= cur)
             return 0;
         *p++ = '#';
-        p = bode_point(put_s(put_u(p, line - 2u), " "), b, line - 3u);
+        p = bode_point(put_s(put_u(p, line - 2u), " "), b, line - 3u, screen);
     }
     *p = 0;
     return 1;
@@ -2245,10 +2248,10 @@ static __attribute__((noinline)) void pl_fft_curve(uint8_t *fb, const ana_t *a, 
 
 static __attribute__((noinline)) void pl_fft_text(uint8_t *fb, const ana_t *a, float half)
 {
-    char t[PKT_LINE], *p = t;
+    char t[ANA_SCREEN_LINE], *p = t;
     unsigned mk = a->spec[FP_COLS];
     if (a->valid && a->err) {
-        if (!ana_line(a, M_FFT, 0, 0, 0, t))
+        if (!ana_screen_line(a, M_FFT, 0, 0, 0, t))
             return;
     } else if (!(half > 0.0f)) {
         return;
@@ -2257,7 +2260,7 @@ static __attribute__((noinline)) void pl_fft_text(uint8_t *fb, const ana_t *a, f
         p = put_s(pl_hz(put_s(p, "M "), half * ((float)mk - 0.5f) / (float)FP_COLS), "Hz ");
         *put_fix1(p, -0.5f * (float)a->spec[mk - 1u], "dB") = 0;
     } else {
-        p = put_eng(put_s(p, "peak "), a->peak_f, "Hz ");
+        p = put_eng(put_s(p, UI_TEXT("peak ", "峰值 ")), a->peak_f, "Hz ");
         p = put_fix1(p, a->peak_db, "dB");
         if (a->thd >= 0.0f)
             p = put_fix1(put_s(p, "  THD "), a->thd, "%");
@@ -2392,10 +2395,10 @@ static __attribute__((noinline)) void pl_bode_axis(uint8_t *fb, float fa, float 
 
 static __attribute__((noinline)) void pl_bode_text(uint8_t *fb, const bode_t *b)      /* the markers, and the line under the plot */
 {
-    char t[PKT_LINE], *p = t;
+    char t[ANA_SCREEN_LINE], *p = t;
     unsigned act = b->act, n = bode_cur(b), mk = act == MK_B ? b->mkb : b->mk;
     if (b->valid && b->err) {                                    /* why there is no sweep */
-        if (!ana_line(b, M_BODE, 0, 0, 0, t))
+        if (!ana_screen_line(b, M_BODE, 0, 0, 0, t))
             return;
     } else if (act && act <= MK_B && mk && mk <= n && (act == MK_M || (b->mk <= n && b->mkb && b->mkb <= n))) {
         menu_fill(fb, pl_x(b, b->mk - 1u), PY0 + 1, 1, PH - 1, PC_MARK);     /* a line a marker, the pair with its letters */
@@ -2405,11 +2408,11 @@ static __attribute__((noinline)) void pl_bode_text(uint8_t *fb, const bode_t *b)
             pl_text(fb, pl_x(b, b->mkb - 1u) + 2, PY0 + 1, "B", PC_MARK, 0);
         }
         *p++ = act == MK_M ? 'M' : act == MK_A ? 'A' : 'B';      /* the active one's point, and what the arrows up and down do */
-        p = bode_point(put_s(p, " "), b, mk - 1u);
+        p = bode_point(put_s(p, " "), b, mk - 1u, 1);
         if (!b->on)
-            p = put_s(put_s(p, act == MK_M ? "  Up:zoom" : "  Up:A..B"), b->fa > 0.0f ? " Dn:all" : "");
+            p = put_s(put_s(p, act == MK_M ? UI_TEXT("  Up:zoom", " 上键放大") : UI_TEXT("  Up:A..B", " 上键 A..B")), b->fa > 0.0f ? UI_TEXT(" Dn:all", " 下键全览") : "");
         *p = 0;
-    } else if (!b->n || !bode_line(b, 0, t)) {
+    } else if (!b->n || !bode_line(b, 0, t, 1)) {
         return;
     }
     pl_text(fb, PX0, PY0 + PH + 16, t, 1, 0);
@@ -2478,7 +2481,7 @@ int ana_has(const void *st, int mode, int opt, int ch, unsigned line, char *scra
     return line < 8u && ana_line(st, mode, opt, ch, line, scratch);
 }
 
-int ana_line(const void *st, int mode, int opt, int ch, unsigned line, char *out)
+static int ana_format_line(const void *st, int mode, int opt, int ch, unsigned line, char *out, int screen)
 {
     static const char *const err[] = {"", "No signal (flat)", "File in use: stop logging first",
                                       "No mask yet: Learn on a good capture", "No limits yet: Learn on a good capture",
@@ -2495,33 +2498,33 @@ int ana_line(const void *st, int mode, int opt, int ch, unsigned line, char *out
     if (a->err) {
         if (line)
             return 0;
-        *put_s(p, err[a->err & 15]) = 0;
+        *put_s(p, screen ? ui_menu_text(err[a->err & 15]) : err[a->err & 15]) = 0;
         return 1;
     }
     switch (mode) {
     case M_MEAS:
-        return meas_line(a, ch, line, out);
+        return meas_line(a, ch, line, out, screen);
     case M_MATH:
         if (line)
             return 0;
         p = put_s(p, "R4 = ");
-        p = put_s(p, opt == 3 ? "envelope " : opt == 2 ? "average " : opt ? "CH1 + CH2" : "CH1 - CH2");
+        p = put_s(p, opt == 3 ? ANA_TEXT("envelope ", "包络 ") : opt == 2 ? ANA_TEXT("average ", "平均 ") : opt ? "CH1 + CH2" : "CH1 - CH2");
         if (opt >= 2) {
             p = put_s(p, src(ch));
             p = put_s(p, " x");
             p = put_u(p, a->avg_n);
         } else {
-            p = put_s(p, " (in CH1 V/div, at CH1 zero)");
+            p = put_s(p, ANA_TEXT(" (in CH1 V/div, at CH1 zero)", "（按 CH1 档位和零位）"));
         }
         break;
     case M_FFT:
         if (line == 0) {
             p = put_s(put_s(put_s(p, "R4 = FFT "), src(ch)), " ");
-            p = put_s(p, opt == 1 ? "rect  0.." : opt == 2 ? "Blackman  0.." : "Hann  0..");
+            p = put_s(p, opt == 1 ? ANA_TEXT("rect  0..", "矩形窗 0..") : opt == 2 ? ANA_TEXT("Blackman  0..", "布莱克曼窗 0..") : ANA_TEXT("Hann  0..", "汉宁窗 0.."));
             p = put_eng(p, (float)a->rate * 0.5f, "Hz  ");
             p = put_eng(p, (float)a->rate * 0.5f / 12.0f, "Hz/div");
         } else if (line == 1) {
-            p = put_s(p, "10dB/div top 0dB  peak ");
+            p = put_s(p, ANA_TEXT("10dB/div top 0dB  peak ", "10dB/div 顶 0dB 峰值 "));
             p = put_eng(p, a->peak_f, "Hz ");
             p = put_fix1(p, a->peak_db, "dB");
         } else if (line == 2) {                      /* THD, or why there is none */
@@ -2530,7 +2533,7 @@ int ana_line(const void *st, int mode, int opt, int ch, unsigned line, char *out
                 p = put_fix1(put_s(p, "THD "), a->thd, "%  ");
                 p = put_fix1(p, a->thd > 0.0f ? db10(a->thd * a->thd * 1e-4f) : -200.0f, "dB  H2..H9");
             } else {
-                p = put_s(put_s(p, "THD -- "), why[a->thd_why < 6 ? a->thd_why : 0]);
+                p = put_s(put_s(p, "THD -- "), screen ? ui_menu_text(why[a->thd_why < 6 ? a->thd_why : 0]) : why[a->thd_why < 6 ? a->thd_why : 0]);
             }
         } else if (line - 3 < 5 && a->pkf[line - 3] > 0.0f) {     /* the five peaks (Details) */
             *p++ = '#';
@@ -2544,27 +2547,39 @@ int ana_line(const void *st, int mode, int opt, int ch, unsigned line, char *out
     case M_MASK:
         if (line)
             return 0;
-        p = put_s(p, "Mask +-");
+        p = put_s(p, ANA_TEXT("Mask +-", "模板 +-"));
         p = put_u(p, TOL[opt & 3]);
-        p = put_s(p, "  pass ");
+        p = put_s(p, ANA_TEXT("  pass ", " 通过 "));
         p = put_u(p, a->runs - a->fails);
-        p = put_s(p, "  fail ");
+        p = put_s(p, ANA_TEXT("  fail ", " 失败 "));
         p = put_u(p, a->fails);
         if (a->fails) {
-            p = put_s(p, "  at div ");
+            p = put_s(p, ANA_TEXT("  at div ", " 位置 "));
             p = put_fix1(p, (float)a->fail_col * 2.0f / 25.0f, "");
         }
         break;
     case M_PULSE:
-        return pulse_line(a, line, out);
+        return pulse_line(a, line, out, screen);
     case M_BODE:
-        return bode_line(st, line, out);
+        return bode_line(st, line, out, screen);
     default:
         return 0;
     }
     *p = 0;
     return 1;
 }
+
+int ana_line(const void *st, int mode, int opt, int ch, unsigned line, char *out)
+{
+    return ana_format_line(st, mode, opt, ch, line, out, 0);
+}
+
+#if FW_UI_ZH
+int ana_screen_line(const void *st, int mode, int opt, int ch, unsigned line, char *out)
+{
+    return ana_format_line(st, mode, opt, ch, line, out, 1);
+}
+#endif
 
 const char *ana_name(int mode)
 {

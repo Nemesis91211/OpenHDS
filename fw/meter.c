@@ -90,6 +90,7 @@
 #include "sensor.h"
 #include "strip.h"
 #include "strips.h"
+#include "ui_zh.h"
 
 #ifndef FW_TARGET_C06                             /* (c06, OWON's V6.1.0: none of this file; the end of the file says why) */
 void *memset(void *d, int c, unsigned n);         /* decode_ui.c */
@@ -2083,7 +2084,7 @@ static void mm_icon_tint(uint8_t *fb)
  * header: that rectangle is kept, slate turned into our header's colour; everything else is ours. */
 static __attribute__((noinline)) void mm_header(uint8_t *fb, unsigned f, const char *range, int noted)
 {
-    char t[16], *p;
+    char t[UI_TEXT_SIZE(16, 24)], *p;
     int x = 3, w, xl;
     uint32_t s, h;
     menu_fill(fb, 0, 0, MM_ICON_X0, MM_HDR_H, MM_C_PANEL);
@@ -2093,11 +2094,11 @@ static __attribute__((noinline)) void mm_header(uint8_t *fb, unsigned f, const c
     mm_icon_tint(fb);
     menu_fill(fb, 0, MM_HDR_H, 320, 1, MM_C_LINE);
 
-    w = (int)fw_text_width(mm_fname(f), 1);       /* the function, on the accent colour */
+    w = (int)fw_text_width(ui_menu_text(mm_fname(f)), 1);       /* the function, on the accent colour */
     menu_fill(fb, x, 3, w + 8, 16, MM_C_ACCENT);
-    mm_text(fb, x + 4, 4, mm_fname(f), 1, MM_C_BG);
+    mm_text(fb, x + 4, 4, ui_menu_text(mm_fname(f)), 1, MM_C_BG);
     x += w + 14;
-    x = mm_text(fb, x, 4, FW_DMM_AUTO == 1 ? "AUTO" : "MAN", 1, FW_DMM_AUTO == 1 ? MM_C_GOOD : MM_C_WARN) + 6;
+    x = mm_text(fb, x, 4, FW_DMM_AUTO == 1 ? UI_TEXT("AUTO", "自动") : UI_TEXT("MAN", "手动"), 1, FW_DMM_AUTO == 1 ? MM_C_GOOD : MM_C_WARN) + 6;
     if (f != 3 && f != 8) {
         x = mm_text(fb, x, 4, range, 1, MM_C_SOFT);
         if (f == 5 && *range)
@@ -2108,7 +2109,7 @@ static __attribute__((noinline)) void mm_header(uint8_t *fb, unsigned f, const c
     x = MM_HDR_XR;                                /* from the right: the recording, then hold */
     if (dmm_log_on()) {
         if (dmm_log_error()) {
-            mm_cpy(t, "file error");
+            mm_cpy(t, UI_TEXT("file error", "文件错误"));
         } else {
             s = MM.flags & MM_F_REC ? (FW_MS - MM.rec_t0) / 1000u : 0;
             h = s / 3600u;
@@ -2132,21 +2133,21 @@ static __attribute__((noinline)) void mm_header(uint8_t *fb, unsigned f, const c
         x -= 18;
     }
     if (FW_DMM_HOLD) {
-        w = (int)fw_text_width("HOLD", 1);
+        w = (int)fw_text_width(UI_TEXT("HOLD", "保持"), 1);
         x -= w + 8;
         menu_fill(fb, x, 3, w + 8, 16, MM_C_WARN);
-        mm_text(fb, x + 4, 4, "HOLD", 1, MM_C_BG);
+        mm_text(fb, x + 4, 4, UI_TEXT("HOLD", "保持"), 1, MM_C_BG);
     }
     if (MM_HV) {                                  /* the high-voltage warning, filled as the alarm */
-        w = (int)text_w("HIGH V", 0) + 8;
+        w = (int)text_w(UI_TEXT("HIGH V", "高压"), 0) + 8;
         if (x - w - 4 >= xl) {
             x -= w + 4;
             menu_fill(fb, x, 3, w, 16, MM_C_ALERT);
-            mm_dtext(fb, x + 4, 4, "HIGH V", 0, MM_C_BG);
+            mm_dtext(fb, x + 4, 4, UI_TEXT("HIGH V", "高压"), 0, MM_C_BG);
         }
     }
     if (mm_loop_fault()) {                         /* a current loop's fault (NAMUR NE43), filled as the alarm */
-        const char *s = mm_loop_fault() == 1 ? "LOOP LOW" : "LOOP HIGH";
+        const char *s = mm_loop_fault() == 1 ? UI_TEXT("LOOP LOW", "环路偏低") : UI_TEXT("LOOP HIGH", "环路偏高");
         w = (int)text_w(s, 0) + 8;
         if (x - w - 4 >= xl) {
             x -= w + 4;
@@ -2155,7 +2156,7 @@ static __attribute__((noinline)) void mm_header(uint8_t *fb, unsigned f, const c
         }
     }
     if (MM.alarm) {                               /* the alarm: "ALARM >130 C", filled (in the log's line: free while drawing) */
-        mm_limit_text(mm_cpy(MM.line, MM.alarm == 1 ? "ALARM >" : "ALARM <"), MM.alarm == 1);
+        mm_limit_text(mm_cpy(MM.line, MM.alarm == 1 ? UI_TEXT("ALARM >", "报警 >") : UI_TEXT("ALARM <", "报警 <")), MM.alarm == 1);
         w = (int)text_w(MM.line, 0) + 8;
         if (x - w - 4 >= xl) {
             x -= w + 4;
@@ -2166,12 +2167,12 @@ static __attribute__((noinline)) void mm_header(uint8_t *fb, unsigned f, const c
 
     if (sen.kind != SEN_OFF) {                    /* the sensor, between the two where there is room: dim when the function does not fit it, */
         int fit = mm_fits(f), col = fit || !noted ? MM_C_WARN : MM_C_DIM;     /* and then with the function it needs if the */
-        p = mm_cpy(t, sen.kind == SEN_TC ? "TC " : sen.kind == SEN_RTD ? sen.rtd ? "PT1000" : "PT100" :     /* reading left no room for that */
-                      sen.kind == SEN_DB ? sen.ref == 5 ? "dBV" : "dBm" : MM_TAG[sen.kind]);                    /* note (noted 0) */
+        p = mm_cpy(t, sen.kind == SEN_TC ? UI_TEXT("TC ", "热偶 ") : sen.kind == SEN_RTD ? sen.rtd ? "PT1000" : "PT100" :     /* reading left no room for that */
+                      sen.kind == SEN_DB ? sen.ref == 5 ? "dBV" : "dBm" : ui_menu_text(MM_TAG[sen.kind]));                    /* note (noted 0) */
         if (sen.kind == SEN_TC)
             p = mm_cpy(p, sen.tc == TC_J ? "J" : sen.tc == TC_T ? "T" : sen.tc == TC_E ? "E" : sen.tc == TC_N ? "N" : "K");
         if (!fit && !noted)
-            mm_cpy(mm_cpy(p, ": "), MM_NEED[sen.kind]);
+            mm_cpy(mm_cpy(p, ": "), ui_menu_text(MM_NEED[sen.kind]));
         w = (int)text_w(t, 0) + 8;
         if (xl + 4 + w <= x - 4) {
             mm_box(fb, xl + 4, 3, w, 16, (unsigned)col);
@@ -2193,7 +2194,7 @@ static __attribute__((noinline)) void mm_side(uint8_t *fb, unsigned f, int kind,
     if ((f == 1 || f == 2 || f == 6 || f == 7) && !(sen.kind == SEN_TC && mm_fits(f)))      /* (a temperature is neither) */
         x = mm_text(fb, x, MM_SIDE_Y, f == 2 || f == 7 ? "DC" : "AC", 0, MM_C_SOFT) + 5;
     if (FW_DMM_REL == 1)
-        mm_text(fb, x, MM_SIDE_Y, "REL", 0, MM_C_ACCENT);
+        mm_text(fb, x, MM_SIDE_Y, UI_TEXT("REL", "相对"), 0, MM_C_ACCENT);
     x = MM_UNIT_X;
     if (f == 7) {                                 /* the charge since the function was selected */
         u = mm_put_charge(t, MM.charge);
@@ -2223,7 +2224,7 @@ static __attribute__((noinline)) void mm_stats(uint8_t *fb)
     char t[28];
     for (unsigned k = 0; k < 4; k++) {
         int x = MM_ST_X0 + MM_ST_DX * (int)k;
-        mm_text(fb, x, MM_ST_YL, lab[k], 0, MM_C_DIM);
+        mm_text(fb, x, MM_ST_YL, ui_menu_text(lab[k]), 0, MM_C_DIM);
         if (k == 3)
             mm_put_uint(t, MM.n > 9999999u ? 9999999u : MM.n);
         else if (!MM.n)
@@ -2341,9 +2342,9 @@ static __attribute__((noinline)) void mm_trend(uint8_t *fb)
     unsigned unit = mm_tr_div(MM.base);
     menu_fill(fb, MM_TR_X0 + 1, y0, MM_COLS, y1 - y0 + 1, MM_C_PANEL);
     mm_box(fb, MM_TR_X0, MM_TR_Y0, MM_TR_X1 - MM_TR_X0 + 1, MM_TR_Y1 - MM_TR_Y0 + 1, MM_C_LINE);
-    mm_text(fb, MM_ST_X0, MM_TR_Y0 + 23, MM_SPAN[mm_span()], 0, MM_C_DIM);
+    mm_text(fb, MM_ST_X0, MM_TR_Y0 + 23, ui_menu_text(MM_SPAN[mm_span()]), 0, MM_C_DIM);
     if (!mt_ok()) {                               /* the PC has the buffer the trend lives in */
-        mm_text(fb, MM_TR_X0 + 8, MM_TR_Y0 + 23, "Trend paused: USB drive", 0, MM_C_DIM);
+        mm_text(fb, MM_TR_X0 + 8, MM_TR_Y0 + 23, UI_TEXT("Trend paused: USB drive", "U 盘模式，趋势已暂停"), 0, MM_C_DIM);
         return;
     }
     for (unsigned k = 0; k < MM_COLS; k++)
@@ -2407,20 +2408,19 @@ static __attribute__((noinline)) void mm_banner(uint8_t *fb, const uint8_t *str)
     menu_fill(fb, MM_ST_X0, MM_TR_Y0, MM_BAR_W, MM_TR_Y1 - MM_TR_Y0 + 1, MM_C_PANEL);
     mm_box(fb, MM_ST_X0, MM_TR_Y0, MM_BAR_W, MM_TR_Y1 - MM_TR_Y0 + 1, MM_C_WARN);
     for (unsigned k = 0; k < lines; k++, y += 16) {
-        const char *s = FW_STR(str[k]);
+        const char *s = FW_STR_DISPLAY(str[k]);
         mm_text(fb, 160 - (int)fw_text_width(s, 1) / 2, y, s, 1, MM_C_TEXT);
     }
 }
 
-/* One choice of a soft key: the current one dark on the accent colour, the others dim. Returns the
- * x for the next. */
-static int mm_choice(uint8_t *fb, int x, int y, const char *s, int on)
+/* Draw a soft-key choice centred in its column. */
+static void mm_choice(uint8_t *fb, int center, int y, const char *s, int on)
 {
     int w = (int)fw_text_width(s, 0);
+    int x = center - w / 2;
     if (on)
-        menu_fill(fb, x - 2, y + 2, w + 4, 12, MM_C_ACCENT);
+        menu_fill(fb, x - 2, y, w + 4, MM_CELL[0], MM_C_ACCENT);
     mm_text(fb, x, y, s, 0, on ? MM_C_BG : MM_C_DIM);
-    return x + w + 7;
 }
 
 /* The four soft keys do what they do on the stock screen (menu7_sub0_key): Voltage (again: DC <->
@@ -2428,26 +2428,40 @@ static int mm_choice(uint8_t *fb, int x, int y, const char *s, int on)
 static __attribute__((noinline)) void mm_softkeys(uint8_t *fb, unsigned f)
 {
     static const char *const name[3] = {"Voltage", "Current", "Input"};
-    int y1 = MM_KEY_Y - 1, y2 = MM_KEY_Y + 13, x, volt = f == 1 || f == 2, amp = f == 6 || f == 7;
+    int y1 = MM_KEY_Y + 2, y2 = 239 - MM_CELL[0];   /* both font cells are inside the frame */
+    int volt = f == 1 || f == 2, amp = f == 6 || f == 7;
     for (unsigned k = 0; k < 4; k++) {
-        x = 2 + 80 * (int)k;
+        int x = 2 + 80 * (int)k;
+        int left = x + 19, right = x + 57;
         menu_fill(fb, x, MM_KEY_Y, 76, 240 - MM_KEY_Y, FW_KEY_HILITE(k) == 1 ? MM_C_STOCK : MM_C_PANEL);
         mm_box(fb, x, MM_KEY_Y, 76, 240 - MM_KEY_Y, k == 1 && (FW_CONFIRM & 1) ? MM_C_WARN : MM_C_LINE);
-        x += 6;
-        if (k < 3)
-            mm_text(fb, x, y1, name[k], 0, k == 2 && !volt && !amp ? MM_C_DIM : MM_C_TEXT);
+        if (k < 3) {
+            const char *label = ui_menu_text(name[k]);
+            int width = (int)fw_text_width(label, 0);
+            mm_text(fb, x + (76 - width) / 2, y1, label, 0, k == 2 && !volt && !amp ? MM_C_DIM : MM_C_TEXT);
+        }
         if (k == 0) {
-            mm_choice(fb, mm_choice(fb, x, y2, "DC", f == 2), y2, "AC", f == 1);
+            mm_choice(fb, left, y2, "DC", f == 2);
+            mm_choice(fb, right, y2, "AC", f == 1);
         } else if (k == 1) {
-            mm_choice(fb, mm_choice(fb, x, y2, "DC", f == 7), y2, "AC", f == 6);
+            mm_choice(fb, left, y2, "DC", f == 7);
+            mm_choice(fb, right, y2, "AC", f == 6);
         } else if (k == 2) {
-            if (volt)
-                mm_choice(fb, mm_choice(fb, x, y2, "V", FW_DMM_VSEL == 1), y2, "mV", FW_DMM_VSEL != 1);
-            else if (amp)
-                mm_choice(fb, mm_choice(fb, x, y2, "A", FW_DMM_ASEL == 2), y2, "mA", FW_DMM_ASEL != 2);
+            if (volt) {
+                mm_choice(fb, left, y2, "V", FW_DMM_VSEL == 1);
+                mm_choice(fb, right, y2, "mV", FW_DMM_VSEL != 1);
+            } else if (amp) {
+                mm_choice(fb, left, y2, "A", FW_DMM_ASEL == 2);
+                mm_choice(fb, right, y2, "mA", FW_DMM_ASEL != 2);
+            }
         } else {
-            mm_choice(fb, mm_choice(fb, x, y1, "Ohm", f == 5), y1, "Cont", f == 8);
-            mm_choice(fb, mm_choice(fb, x, y2, "Diode", f == 3), y2, "Cap", f == 4);
+            left = x + 22;                       /* the three-character Diode label needs the wider column */
+            right = x + 59;
+            menu_fill(fb, x + 42, y1 + 1, 1, y2 + MM_CELL[0] - y1 - 2, MM_C_LINE);
+            mm_choice(fb, left, y1, UI_TEXT("Ohm", "电阻"), f == 5);
+            mm_choice(fb, right, y1, UI_TEXT("Cont", "通断"), f == 8);
+            mm_choice(fb, left, y2, UI_TEXT("Diode", "二极管"), f == 3);
+            mm_choice(fb, right, y2, UI_TEXT("Cap", "电容"), f == 4);
         }
     }
 }
@@ -2464,8 +2478,8 @@ static __attribute__((noinline)) int mm_sensor_lines(uint8_t *fb, int sq, int x0
         return 1;
     if (sq == SQ_FUNC) {
         col = MM_C_WARN;
-        mm_cpy(mm_cpy(a, MM_NAME[sen.kind]), ":");
-        mm_cpy(mm_cpy(b, "set "), MM_NEED[sen.kind]);
+        mm_cpy(mm_cpy(a, ui_menu_text(MM_NAME[sen.kind])), ":");
+        mm_cpy(mm_cpy(b, UI_TEXT("set ", "请设为 ")), ui_menu_text(MM_NEED[sen.kind]));
     } else {
         mm_blank_zeros(a, MM.val);
         for (p = a; *p; p++)
@@ -2478,7 +2492,7 @@ static __attribute__((noinline)) int mm_sensor_lines(uint8_t *fb, int sq, int x0
                 p = mm_cpy(p, "Ohm");
         *p = 0;
         if (sen.kind == SEN_TC) {
-            p = mm_put_uint(mm_cpy(b, "CJ "), sen.cj);
+            p = mm_put_uint(mm_cpy(b, UI_TEXT("CJ ", "冷端 ")), sen.cj);
             mm_cpy(p, " \1C");
         } else if (sen.kind == SEN_CLAMP) {
             mm_cpy(sen_factor_text(b, sen.uva), " mV/A");
@@ -2523,7 +2537,7 @@ static __attribute__((noinline)) int mm_top(uint8_t *fb, unsigned f, const char 
     if (sq == SQ_OK)
         mm_put_val(t, r.v, r.base, r.pfx, r.dec);
     else if (sq == SQ_OL)
-        mm_cpy(t, "OL");
+        mm_cpy(t, UI_TEXT("OL", "超量程"));
     else
         mm_blank_zeros(t, MM.val);
     x0 = mm_reading(fb, t, MM_HV || (kind != MM_OL && MM.alarm) ? MM_C_ALERT : kind == MM_OL ? MM_C_WARN : MM_C_TEXT);
@@ -2678,16 +2692,16 @@ int meter_scope_draw(uint8_t *fb, int y, int narrow)
     struct mm_rd raw, r;
     unsigned f = FW_DMM_FUNC;
     int kind, sq, x, xr = narrow ? 136 : 316, col;
-    char t[24], *p;
+    char t[UI_TEXT_SIZE(24, 32)], *p;
     if (!meter_scope_on() || !mm_ok())
         return 0;
     menu_fill(fb, 4, y - 1, xr - 4, 14, MM_C_BG);
-    x = mm_text(fb, 8, y, mm_fname(f), 0, MM_C_ACCENT) + 8;
+    x = mm_text(fb, 8, y, ui_menu_text(mm_fname(f)), 0, MM_C_ACCENT) + 8;
     kind = mm_parse(MM.val, MM.unit, &raw);
     sq = mm_sensor(&raw, kind, f, &r);
     col = MM.alarm || MM_HV ? MM_C_ALERT : MM_C_TEXT;
     if (sq == SQ_OL || kind == MM_OL) {
-        x = mm_text(fb, x, y, "OL", 0, col);
+        x = mm_text(fb, x, y, UI_TEXT("OL", "超量程"), 0, col);
     } else if (kind == MM_OK) {
         mm_put_val(t, r.v, r.base, r.pfx, r.dec);
         if (x + (int)fw_text_width(t, 0) + 24 > xr)
@@ -2701,20 +2715,20 @@ int meter_scope_draw(uint8_t *fb, int y, int narrow)
         return 1;
     x += 8;
     if (FW_DMM_HOLD)
-        x = mm_text(fb, x, y, "HOLD", 0, MM_C_WARN) + 6;
+        x = mm_text(fb, x, y, UI_TEXT("HOLD", "保持"), 0, MM_C_WARN) + 6;
     if (FW_DMM_REL == 1)
-        x = mm_text(fb, x, y, "REL", 0, MM_C_ACCENT) + 6;
+        x = mm_text(fb, x, y, UI_TEXT("REL", "相对"), 0, MM_C_ACCENT) + 6;
     if (sen.kind != SEN_OFF) {                    /* the sensor: "clamp 10 mV/A", "TC K", ...; dim with the function it needs */
         int fit = mm_fits(f);
         if (sen.kind == SEN_CLAMP)
-            p = mm_cpy(sen_factor_text(mm_cpy(t, "clamp "), sen.uva), " mV/A");
+            p = mm_cpy(sen_factor_text(mm_cpy(t, UI_TEXT("clamp ", "电流钳 ")), sen.uva), " mV/A");
         else
-            p = mm_cpy(t, sen.kind == SEN_TC ? "TC " : sen.kind == SEN_RTD ? sen.rtd ? "PT1000" : "PT100" :
-                          sen.kind == SEN_DB ? sen.ref == 5 ? "dBV" : "dBm" : sen.kind == SEN_SCALE ? "scale" : MM_TAG[sen.kind]);
+            p = mm_cpy(t, sen.kind == SEN_TC ? UI_TEXT("TC ", "热偶 ") : sen.kind == SEN_RTD ? sen.rtd ? "PT1000" : "PT100" :
+                          sen.kind == SEN_DB ? sen.ref == 5 ? "dBV" : "dBm" : sen.kind == SEN_SCALE ? UI_TEXT("scale", "比例") : ui_menu_text(MM_TAG[sen.kind]));
         if (sen.kind == SEN_TC)
             p = mm_cpy(p, sen.tc == TC_J ? "J" : sen.tc == TC_T ? "T" : sen.tc == TC_E ? "E" : sen.tc == TC_N ? "N" : "K");
         if (!fit)
-            mm_cpy(mm_cpy(p, ": "), MM_NEED[sen.kind]);
+            mm_cpy(mm_cpy(p, ": "), ui_menu_text(MM_NEED[sen.kind]));
         if (x + (int)fw_text_width(t, 0) <= xr)
             x = mm_text(fb, x, y, t, 0, fit ? MM_C_SOFT : MM_C_DIM) + 8;
     }
@@ -2722,9 +2736,9 @@ int meter_scope_draw(uint8_t *fb, int y, int narrow)
         return 1;
     for (unsigned k = 0; k < 2; k++) {            /* MIN, MAX: in the reading's unit */
         mm_put_val(t, k ? MM.max : MM.min, MM.base, MM.pfx, MM.dec);
-        if (x + (int)fw_text_width(k ? "MAX" : "MIN", 0) + 4 + (int)fw_text_width(t, 0) > xr)
+        if (x + (int)fw_text_width(k ? UI_TEXT("MAX", "最大") : UI_TEXT("MIN", "最小"), 0) + 4 + (int)fw_text_width(t, 0) > xr)
             break;
-        x = mm_text(fb, x, y, k ? "MAX" : "MIN", 0, MM_C_DIM) + 4;
+        x = mm_text(fb, x, y, k ? UI_TEXT("MAX", "最大") : UI_TEXT("MIN", "最小"), 0, MM_C_DIM) + 4;
         x = mm_text(fb, x, y, t, 0, MM_C_TEXT) + 8;
     }
     return 1;
