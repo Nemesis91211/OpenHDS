@@ -1,3 +1,21 @@
+# 固件开发与回归检查
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+以修改万用表为例，先确定改动属于哪一层，再选择测试。
+
+| 要修改的行为 | 从这里开始 |
+|---|---|
+| 读数、统计、趋势、菜单、报警提示 | [meter.c](../fw/meter.c)，查找 `mm_alarm`、`mm_trend` |
+| 传感器换算和限值比较 | [sensor.c](../fw/sensor.c)，查找 `sen_alarm` |
+| 中英文文案及缺字 | [ui_zh.c](../fw/ui_zh.c)、[ui_zh.h](../fw/ui_zh.h)、[字形生成脚本](../tools/c11_zh.py) |
+| 固件界面回归 | [test_ui.c](../fw/test/test_ui.c)、[C11 仿真测试](../tools/emu/tests/c11_patched.py) |
+| 桌面端安装 | [内置包检查](../desktop/scopeapp/bundled.py)、[升级流程](../desktop/scopeapp/updater.py) |
+
+改动前先写能复现问题的测试，改动后覆盖中文、英文、边界值和安全模式。检查主机测试、栈占用、升级包及仿真画面。缺少目标固件时，在合并请求里写明未执行的项目。历史笔记中的地址和空间预算需要按目标机型重新核对。
+
+## English
+
 # Continuing the work
 
 How the patch is put together, where the findings are, the rules that keep a scope alive, and what is open.

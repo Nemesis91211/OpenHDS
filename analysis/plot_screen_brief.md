@@ -1,3 +1,13 @@
+# 全屏绘图
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+分析 FFT 和波特图可以复用的绘图、按键与屏幕资源。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # How to add a full-screen plot (Bode, FFT) in scope mode: what the code base gives (research brief, 2026-12-12)
 
 From a read-only study of fw/ (nothing built). Line numbers are of that day.

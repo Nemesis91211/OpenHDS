@@ -1,3 +1,13 @@
+# 传感器换算设计
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+了解如何把原始电压、电流或电阻转换为工程量，并统一显示、统计和日志单位。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # Multimeter sensors and extras
 
 Status: approved 2026-12-04 ("yes go ahead, remembere to document everything").

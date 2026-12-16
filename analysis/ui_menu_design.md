@@ -1,3 +1,13 @@
+# 列表菜单设计
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+从解码菜单了解通用菜单如何组织条目和按键事件。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # List menu, step 1: the engine and the Decode menu (design, 2026-11-30)
 
 Status: approved by the user 2026-11-30 (side panel default; upload over USB accepted). Plan:

@@ -1,3 +1,11 @@
+# 文泉驿点阵宋体授权说明
+
+[中文首页](../../README.md) · [文档目录](../../docs/README.md) · [English](#english)
+
+`wenquanyi-12.hex` 取自文泉驿点阵宋体 0.9.9.8 的 12 像素字形，整理为 12×12 点阵。该字库子集采用 [GPL 第 2 版](GPL-2.0.txt) 并含字体嵌入例外。请保留下列版权与许可原文。
+
+## English
+
 # WenQuanYi Bitmap Song
 
 `wenquanyi-12.hex` contains a subset of the 12-pixel medium strike of

@@ -1,3 +1,14 @@
+# 备份与故障恢复
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+- **更新前**　记下完整型号、原厂版本、构建号和设置，保留匹配的原厂文件。有调试探针时先备份，备份只供自己的仪器使用。
+- **菜单异常但能开机**　关机，按住 Back 开机并继续按住约 10 秒。本次开机临时停用 OpenHDS，便于判断异常来自哪一层。
+- **升级包被拒绝**　停止重试，核对[原厂文件摘要](../release/models.md)和机型，保留提示信息。不要使用其他机型的包。
+- **更新后持续黑屏**　普通 USB 更新可能无法恢复。下方原文说明了调试探针恢复的条件，未确认硬件版本与备份时请先联系维修人员。
+
+## English
+
 # Backups and recovery
 
 OpenHDS installs over USB through OWON's own bootloader, which an update never touches. Most problems can be

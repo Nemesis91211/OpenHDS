@@ -1,3 +1,13 @@
+# 引导程序
+
+[中文首页](../../README.md) · [文档目录](../../docs/README.md) · [English](#english)
+
+分析启动与升级流程，理解升级文件被拒绝的条件。
+
+[返回研究资料索引](../README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # HDS2202S bootloader (0x08000000–0x0800C7FF): static analysis
 
 Image: `backups/mcu_20261030_024731/bootloader_0x08000000.bin` (51,200 B; CRC32 0x991670D5). It is byte-identical

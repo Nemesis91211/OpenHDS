@@ -1,3 +1,13 @@
+# 传感器第一阶段
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+从输入量、换算参数到显示逐步跟踪实现，配合 sensor.c 阅读。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # Multimeter sensors, delivery 1: implementation plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.

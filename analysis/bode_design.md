@@ -1,3 +1,13 @@
+# 波特图设计
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+介绍如何配合信号源扫频，计算不同频率下的增益和相位。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # Bode plot on the scope: design (draft for approval, 2026-12-12)
 
 Asked for in Discussions #6. The desktop app has a Bode page; this puts a smaller one on the scope itself.

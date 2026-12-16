@@ -1,3 +1,25 @@
+# 仪器按键、测量与记录
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+短按 System 打开系统列表。双语版第一行可用左右键切换语言，Back 返回。以下针对 OpenHDS 万用表界面。
+
+| 按键 | 用途 |
+|---|---|
+| F1–F4 | 按屏幕下方提示选择电压、电流、电阻、通断、二极管或电容等功能 |
+| Measure / Auto | 切换量程 / 恢复自动量程 |
+| Trigger / Run/Stop | 相对测量 / 保持或恢复读数 |
+| Save | 短按开始或停止写入 `DMM.TXT`，长按约 3.5 秒截图 |
+| 方向键 | 打开万用表菜单，设置传感器、报警、日志、趋势或重置统计 |
+
+**记录一次电压变化**　先确认测量功能和量程，再选趋势跨度（1、4、10 分钟或 1、8 小时）及日志间隔（1、10 或 60 秒）。重置统计后短按 Save，结束时再按一次。切换到 USB U 盘模式会暂停趋势和日志，建议结束记录后再取文件。
+
+**查看结果**　日志中的 `t_s` 是经过的秒数，`n` 是区间读数个数，`min/max/avg` 是区间最小值、最大值和平均值，`flags` 标记超量程或保持。启用传感器换算后，`raw` 和 `raw_unit` 保留区间末尾的原始读数与单位。
+
+**设置报警**　Above 检查上限，Below 检查下限，Outside 检查是否超出区间。先确认当前显示单位，再输入限值。保持读数会暂停趋势，不能据此判断被测信号已停止变化。
+
+## English
+
 # Using the scope with OpenHDS
 
 What changes on the scope once OpenHDS is installed, and where to find things. The decoder has its own guide:

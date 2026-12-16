@@ -1,3 +1,13 @@
+# 万用表与信号发生器
+
+[中文首页](../../README.md) · [文档目录](../../docs/README.md) · [English](#english)
+
+从仪器端读数和波形输出入手，区分测量芯片、原厂程序与扩展界面的职责。
+
+[返回研究资料索引](../README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # HDS2202S V2.5.1: multimeter (DMM) and signal generator (AWG)
 
 Static analysis of `extracted/mcu_app.bin` (app at 0x0800C800). Calibration values are read from

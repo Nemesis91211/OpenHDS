@@ -1,3 +1,13 @@
+# 上位机功能调研
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+汇总仪器软件中的候选功能，使用前先确认当前版本是否已实现。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # Desktop app: features from instrument software that fit the HDS2202S (research only, 2026-12-01)
 
 Nothing in this study talked to the scope, and nothing was built. It follows on from `analysis/desktop_app.md` (**DA**: stack, what comes over

@@ -1,3 +1,13 @@
+# 工具脚本怎么选
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+从仓库根目录执行。先用 `py -3.12 tools/fwpatch.py info <补丁路径>` 确认输入文件，再按[安装说明](../release/INSTALL.md)合成。`tools/build_patch.py` 用于从源码构建，`tools/check_package.py` 检查升级包，`tools/stack_check.py` 检查栈占用。发布前运行 `py -3.12 tools/publish_guard.py`。
+
+涉及 USB、设备文件或调试探针的脚本需要相应硬件。请先读下方对应脚本的参数和作用，区分读取、备份和写入操作。
+
+## English
+
 # The tools
 
 What each tool is for. Every script has a longer description at its top; start it with no arguments, or read

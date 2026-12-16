@@ -1,3 +1,13 @@
+# 配色主题设计
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+说明预设、自定义主题与桌面编辑器之间的关系。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # Themes: more presets, your own themes on the scope, an editor in the desktop app
 
 Status: approved 2026-12-04 ("yes go ahead but i would like them to be able to name the themes just limit the name

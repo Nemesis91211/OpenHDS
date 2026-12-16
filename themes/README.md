@@ -1,3 +1,11 @@
+# 配色主题与预览
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+在 System 的 Theme 一行选择内置主题，也可以从下方预览表下载对应 JSON。主题名最多 15 个字符，建议使用 ASCII。颜色键按 `"3"` 至 `"15"` 书写，值为 `#RRGGBB`。仪器按 RGB565 保存，回读颜色可能有少量偏差。
+
+## English
+
 # Colour themes
 
 Every theme in this folder, as the scope draws it: the CH1 list open over the plot. The pictures come from the

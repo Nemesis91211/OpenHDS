@@ -1,3 +1,13 @@
+# 原厂远程命令
+
+[中文首页](../../README.md) · [文档目录](../../docs/README.md) · [English](#english)
+
+查阅原厂命令的处理路径，OpenHDS 扩展命令另见开发文档。
+
+[返回研究资料索引](../README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # HDS2202S (app V2.5.1) — SCPI remote-control reference
 
 Static analysis of `extracted/mcu_app.bin` (base 0x0800C800) and `analysis/mcu_app_decomp.c`.

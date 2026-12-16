@@ -1,3 +1,13 @@
+# 单片机外设与接线
+
+[中文首页](../../README.md) · [文档目录](../../docs/README.md) · [English](#english)
+
+对照板上连线查找 MCU 外设、引脚和信号用途。
+
+[返回研究资料索引](../README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # HDS2202S (app V2.5.1) — MCU peripherals and board wiring
 
 GD32F303VET6, LQFP100, 512 KB flash / 64 KB RAM (device-info block in `backups/mcu_after_v2.5.1/device_info.bin`

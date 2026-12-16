@@ -1,3 +1,17 @@
+# 参与本仓库的开发
+
+[中文首页](README.md) · [文档目录](docs/README.md) · [English](#english)
+
+本仓库由 Nemesis91211 基于 [FromAtotheZ/OpenHDS](https://github.com/FromAtotheZ/OpenHDS) 二次开发。本版问题请在[本仓库](https://github.com/Nemesis91211/OpenHDS/issues)反馈。下方英文原文涉及的上游讨论区和维护流程供参考。
+
+1. 写明目标机型、版本、复现步骤和预期结果。修改界面时请同时检查中英文布局。
+2. 提交可复现问题的测试和修复。按[开发检查表](docs/CONTINUING.md)记录测试环境，明确区分主机测试、仿真和真机结果。
+3. 保持安全模式可用。不要加入复位、写入闪存或工厂命令等危险操作。
+4. 更新对应的中英文说明，运行 `py -3.12 tools/publish_guard.py`。不提交原厂文件、固件提取物、备份、序列号或真实总线记录。
+5. 确保有权按 MIT 许可贡献代码，保留原作者署名和第三方许可。设备安全问题请按[安全说明](SECURITY.md)处理。
+
+## English
+
 # Contributing to OpenHDS
 
 Thank you for helping. Reports from scopes other than the HDS2202S help the most right now: the

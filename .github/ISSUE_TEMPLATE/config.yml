@@ -1,11 +1,8 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Questions and help
-    url: https://github.com/FromAtotheZ/OpenHDS/discussions/categories/q-a
-    about: How do I ..., does it work with ..., is this normal? Ask in Discussions.
-  - name: Ideas
-    url: https://github.com/FromAtotheZ/OpenHDS/discussions/categories/ideas
-    about: A feature you would like on the scope or in the app.
-  - name: How to use OpenHDS
-    url: https://github.com/FromAtotheZ/OpenHDS/blob/main/docs/USING.md
-    about: The list menus, the multimeter, sensors, themes and safe mode.
+  - name: 中文使用与开发指南 / Guides
+    url: https://github.com/Nemesis91211/OpenHDS/blob/main/docs/README.md
+    about: 安装、测量、开发与恢复 / Installation, operation, development and recovery
+  - name: 原项目 / Upstream OpenHDS
+    url: https://github.com/FromAtotheZ/OpenHDS
+    about: FromAtotheZ 的原始项目。本版问题请在当前仓库反馈。 / Report issues with this edition here.

@@ -1,3 +1,13 @@
+# 菜单开发记录
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+按步骤检索上游开发期间的修改和检查结果，当前行为请以代码为准。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # SDD ledger — plan: analysis/ui_menu_plan.md
 
 Setup: Ruling: the project is not a git repository and the user has not asked for one, so the helper

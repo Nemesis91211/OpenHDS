@@ -1,3 +1,24 @@
+# HDS272S 双语补丁安装与版本核对
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+1. 在仪器的「关于」页面核对型号与版本。这里的命令仅适用于 **HDS272S_1 V11.1.2**。其他版本先查[型号表](models.md)，下方英文版中的通用补丁和强制安装说明不适用于本双语包。
+2. 阅读[备份与恢复](../docs/RECOVERY.md)，准备准确匹配的原厂 `Scope.upp`。保留原件，将下方输入路径换成自己的文件路径。从项目根目录运行，若输出位置已有文件，请先保留副本。
+3. 第一条命令创建输出目录，第二条在电脑上合成升级包。只有合成成功后才运行最后一条打包命令。构建依赖见[上位机文档](../desktop/README.md)。
+
+```powershell
+New-Item -ItemType Directory -Force desktop/scopeapp/firmware
+py -3.12 tools/fwpatch.py apply "C:\path\to\OWON\Scope.upp" release/patches/HDS272S-V11.1.2-bilingual.hdspatch desktop/scopeapp/firmware/Scope.upp
+py -3.12 desktop/tools/build_exe.py
+```
+
+4. 仪器切换到 HID 命令模式，连接 USB，在带内置包的上位机中打开 **Device → 安装 OpenHDS**。核对版本后按提示操作。原厂固件可能需要按提示长按 System 约 4 秒，等复制和校验完成后再按提示关机重启。更新时保持供电。
+5. 重启后短按 **System**，在 **语言 / Language** 行切换中英文，并核对构建号。如果未确认安装成功，先保留日志并查看恢复说明。
+
+请勿公开分发合成的 `Scope.upp`、原厂文件或设备备份。
+
+## English
+
 # Installing OpenHDS on an OWON HDS200 or HDS300 scope
 
 Installing OpenHDS works like any OWON firmware update: the patcher page makes the OpenHDS file from OWON's own

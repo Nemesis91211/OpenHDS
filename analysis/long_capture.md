@@ -1,3 +1,13 @@
+# 长报文采集
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+以 DMX512 为例，讨论一帧数据超过 8000 个样点时的采集限制。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # Capturing a serial message longer than 8000 samples (DMX512 frame) — study, 2026-12-01
 
 Read-only study. Nothing was built, changed or sent to the scope. Sources: GigaDevice documents,

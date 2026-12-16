@@ -1,3 +1,13 @@
+# 存储与校准
+
+[中文首页](../../README.md) · [文档目录](../../docs/README.md) · [English](#english)
+
+区分用户配置、文件系统与校准参数。阅读记录时注意不同板型的存储布局。
+
+[返回研究资料索引](../README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # HDS2202S V2.5.1: storage, files, settings struct and calibration
 
 Static analysis of `extracted/mcu_app.bin` (app V2.5.1 at 0x0800C800) plus this unit's flash

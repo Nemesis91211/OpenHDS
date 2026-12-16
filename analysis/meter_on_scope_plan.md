@@ -1,3 +1,13 @@
+# 示波器上的万用表读数
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+说明如何在波形区下方显示实时值与极值，关注菜单遮挡和刷新时机。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # The multimeter reading on the scope screen (step 38)
 
 User, 2026-12-05: "go with B and E, build it" after the mockups

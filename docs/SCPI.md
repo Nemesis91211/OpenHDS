@@ -1,3 +1,22 @@
+# USB 远程控制命令速查
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+在 HID 命令模式下，先确认仪器运行 OpenHDS。命令中的问号和空格需原样保留。开发客户端时，先确认返回内容与请求相符，旧版可能对未知参数返回普通报告。
+
+| 查询 | 读取内容 |
+|---|---|
+| `:DECode?` | 解码报告和构建信息 |
+| `:DECode? C` | 当前构建支持的功能与查询 |
+| `:DECode? M` | 万用表功能、量程、读数、单位与统计 |
+| `:DECode? S` | 传感器、限值报警和高压提醒状态 |
+| `:DECode? L` | 数据包日志 |
+| `:DECode? T` | 当前主题和自定义槽位 |
+
+解析万用表数据时先判断 `ol` 是否超量程，再读取 `val` 和 `unit`。用 `hold` 检查保持状态，用 `seq` 区分新旧读数。完整响应示例及命令对应的最低构建号见下文。
+
+## English
+
 # USB commands and replies
 
 OpenHDS adds its own commands to the ones OWON's firmware takes over USB. This page is the reference for them: every

@@ -1,3 +1,13 @@
+# 固件分析笔记
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+记录 V2.5.1 的程序结构和验证过程，查函数地址时注意区分推断与实测。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # HDS2202S firmware V2.5.1 — reverse-engineering notes
 
 App image `extracted/mcu_app.bin`, GD32F30x (Cortex-M4F), Keil/armcc, linked at `0x0800C800`.

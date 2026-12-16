@@ -1,3 +1,18 @@
+# 机型、原厂文件与补丁对照
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+本仓库的 [HDS272S 双语补丁](patches/HDS272S-V11.1.2-bilingual.hdspatch) 对应内部型号 `HDS272S_1`，版本 `V11.1.2`。可用 PowerShell 的 `Get-FileHash -Algorithm SHA256` 核对文件。
+
+| 文件 | 字节数 | SHA-256 |
+|---|---:|---|
+| 原厂输入 | 642,728 | `7cdb60b80105ba9265dbd927d508dad9a0df361b9489481ed88f0253d879f582` |
+| 合成输出 | 917,704 | `5d0b7a359fbaf14920fb80fb0c9e91f78ec56276e8014d32fbe2c5af33683e63` |
+
+下表为上游发布记录，依次列出机型、原厂下载项、补丁名、内部型号、原文件大小、摘要和验证状态。`tested` 代表原作者实测，`works` 代表用户反馈可用，`should work` 或 `UNTRIED` 代表仍缺真机验证。HDS272S 的 V8 行仅供 V8.x 设备参考。详见[安装说明](INSTALL.md)。
+
+## English
+
 | Model | OWON's file (download page entry) | Patch file | Internal name | Its size | Its SHA-256 | Status |
 |---|---|---|---|---|---|---|
 | HDS2202S | HDS2202S_V2 (V2.5.1) | `HDS2202S_build30054796_needs-OWON-HDS2202S_V2.hdspatch` | `HDS2202S_LS` | 1,201,321 | `b9e43a92cac33164d4affb9817406eafe28b4de599d1bfce6d4484150a42d0d7` | tested: developed and used on one |

@@ -1,68 +1,65 @@
-name: Report from a model
-description: You installed OpenHDS on your scope. Tell us how it went, good or bad, above all on a model nobody has tested yet.
-title: "[Model] "
-labels: ["model report"]
+name: 机型实测反馈 / Report from a model
+description: 记录安装结果与已验证功能，成功或失败均可。 Share a device test.
+title: '[Model] '
+labels:
+- model report
 body:
-  - type: markdown
-    attributes:
-      value: |
-        Thank you. OpenHDS should work on every model in the list. So far it has been tried on the HDS2202S and, by a user, on the HDS242S, so every report from another model helps.
+- type: markdown
+  attributes:
+    value: '请遮盖序列号，勿上传固件、备份、提取物或真实设备通信记录。可能损坏仪器的问题请按 SECURITY.md 私下报告。菜单异常时，按住 Back 开机并保持约 10 秒可进入安全模式。
 
-        **Please do not attach or paste:**
-        - OWON's firmware files (`Scope.upp`, patched or not) or anything unpacked from them
-        - flash dumps or backups of your scope
-        - recordings of a real bus that hold device IDs
-        - your scope's serial number: the About page shows it, so cover it in a picture
-  - type: dropdown
-    id: model
-    attributes:
-      label: Model
-      options:
-        - HDS2202S
-        - HDS3202S
-        - HDS2202
-        - HDS2102S
-        - HDS2102
-        - HDS310S
-        - HDS242S
-        - HDS242
-        - HDS272
-        - HDS272S
-        - HDS307S
-        - Another model (say which below)
-    validations:
-      required: true
-  - type: input
-    id: owon_version
-    attributes:
-      label: OWON's version before the install
-      description: From the scope's About page, for example V2.5.1
-    validations:
-      required: true
-  - type: input
-    id: build
-    attributes:
-      label: OpenHDS build
-      description: The release you installed, for example build-29255684
-    validations:
-      required: true
-  - type: dropdown
-    id: install
-    attributes:
-      label: Did the install work?
-      options:
-        - "Yes: the System key opens the list at the side"
-        - "The scope beeped three times and refused the file"
-        - "It installed, but something does not work (say what below)"
-        - "The screen stays dark"
-    validations:
-      required: true
-  - type: textarea
-    id: tried
-    attributes:
-      label: What you tried, and what you saw
-      description: Menus, decoding, the multimeter, the app, safe mode. Screenshots (`:SNAP?` or the app) are welcome.
-  - type: textarea
-    id: other
-    attributes:
-      label: Anything else
+
+      Do not share firmware, backups, bus recordings or serial numbers. Report safety issues privately per SECURITY.md. For safe mode, hold Back for 10 seconds at power-on.'
+- type: dropdown
+  id: model
+  attributes:
+    label: 仪器型号 / Model
+    options:
+    - HDS2202S
+    - HDS3202S
+    - HDS2202
+    - HDS2102S
+    - HDS2102
+    - HDS310S
+    - HDS242S
+    - HDS242
+    - HDS272
+    - HDS272S
+    - HDS307S
+    - 其他型号 / Other
+  validations:
+    required: true
+- type: input
+  id: owon_version
+  attributes:
+    label: 安装前的原厂版本 / OWON's version before the install
+    description: 查看关于页面，例如 V11.1.2。 From the scope's About page, for example V2.5.1
+  validations:
+    required: true
+- type: input
+  id: build
+  attributes:
+    label: 安装的构建号 / OpenHDS build
+    description: 请填写实际安装的版本号。 The release you installed, for example build-29255684
+  validations:
+    required: true
+- type: dropdown
+  id: install
+  attributes:
+    label: 安装结果 / Did the install work?
+    options:
+    - 成功，System 可打开菜单 / Installed
+    - 蜂鸣三次，文件被拒绝 / Rejected
+    - 安装后功能异常 / Malfunction
+    - 黑屏 / Black screen
+  validations:
+    required: true
+- type: textarea
+  id: tried
+  attributes:
+    label: 测试内容与现象 / What you tried, and what you saw
+    description: 说明菜单、解码、测量、上位机或安全模式的表现。 Menus, decoding, the multimeter, the app, safe mode. Screenshots (`:SNAP?` or the app) are welcome.
+- type: textarea
+  id: other
+  attributes:
+    label: 其他说明 / Anything else

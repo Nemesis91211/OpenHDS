@@ -1,3 +1,13 @@
+# 线性换算与报警
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+对照斜率、偏移量和报警上下限，检查换算后数值与比较单位是否一致。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # Multimeter sensors, delivery 2a: Scale and the limit alarm (plan)
 
 > Executed inline (superpowers:executing-plans), TDD per task; the record is analysis/ui_menu_ledger.md.

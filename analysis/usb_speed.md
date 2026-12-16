@@ -1,3 +1,13 @@
+# USB
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+采样传输 分析读取一帧所需的时间，区分设备采集、命令往返与数据传输开销。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # USB sample readout speed: where the time goes, what can be gained, streaming
 
 Static study, 2026-12-01. Nothing was built, changed or sent to the scope.

@@ -1,3 +1,11 @@
+# 在电脑上仿真仪器屏幕
+
+[中文首页](../../README.md) · [文档目录](../../docs/README.md) · [English](#english)
+
+仿真器用 Unicorn 运行 Cortex-M4 应用，通过模拟外设处理按键和 USB 命令，读取送往 FPGA 的 4 位界面图层。它不连接真机。检查中文截断、菜单边界或按键跳转时先核对目标镜像，再对比同一页面的两种语言。模拟画面不能证明模拟前端测量或升级过程正常。
+
+## English
+
 # tools/emu: see a firmware build's screen without the scope
 
 The application image (stock V2.5.1, any build of our patch, OWON's stock V4.10.0, or OWON's stock V6.1.0 for the

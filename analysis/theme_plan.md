@@ -1,3 +1,13 @@
+# 主题固件实现
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+查找配色应用、保存及回归测试的实施步骤。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # Themes, delivery 1 (firmware) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.

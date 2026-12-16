@@ -1,3 +1,13 @@
+# 低采样率解码
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+对比每位只有一个或两个样点时，DMX512 和 RDM 解码的可靠性。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # DMX512 / RDM from 2 samples per bit and from 1 sample per bit (experiment, 2026-12-01)
 
 Question: can the 8000-sample record decode 250 kbaud at the 1.0 ms timebase (500 kSa/s, 2 samples per

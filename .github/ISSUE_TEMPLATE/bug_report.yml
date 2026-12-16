@@ -1,55 +1,48 @@
-name: Something does not work
-description: A fault in OpenHDS on the scope, in the desktop app, the patcher page or the tools.
-labels: ["bug"]
+name: 故障反馈 / Something does not work
+description: 报告仪器、上位机、补丁页面或构建工具的问题。 Report a fault.
+labels:
+- bug
 body:
-  - type: markdown
-    attributes:
-      value: |
-        If a menu or a key misbehaves on the scope, safe mode turns OpenHDS off until the next power-off:
-        hold **Back** while switching on and keep it down for 10 seconds.
+- type: markdown
+  attributes:
+    value: '请遮盖序列号，勿上传固件、备份、提取物或真实设备通信记录。可能损坏仪器的问题请按 SECURITY.md 私下报告。菜单异常时，按住 Back 开机并保持约 10 秒可进入安全模式。
 
-        **Please do not attach or paste:**
-        - OWON's firmware files (`Scope.upp`, patched or not) or anything unpacked from them
-        - flash dumps or backups of your scope
-        - recordings of a real bus that hold device IDs (a DMX / RDM UID, a CAN or I2C address of your equipment)
-        - your scope's serial number: the About page shows it, so cover it in a picture
 
-        A fault that could damage a scope (it switches off, its flash or calibration changes) goes privately to the
-        Security tab instead: see SECURITY.md.
-  - type: dropdown
-    id: where
-    attributes:
-      label: Where
-      options:
-        - On the scope
-        - Desktop app
-        - Patcher page
-        - Tools / build
-    validations:
-      required: true
-  - type: input
-    id: model
-    attributes:
-      label: Scope model and OpenHDS build
-      description: For example HDS2202S, build-29255684
-    validations:
-      required: true
-  - type: textarea
-    id: steps
-    attributes:
-      label: What you did
-      description: The keys or commands, one per line, from a known state.
-    validations:
-      required: true
-  - type: textarea
-    id: saw
-    attributes:
-      label: What happened, and what you expected
-      description: A screenshot helps (`:SNAP?`, the app's Remote page, or a photo). For the app, its log is in `logs\` beside the program.
-    validations:
-      required: true
-  - type: textarea
-    id: settings
-    attributes:
-      label: Settings that may matter
-      description: Screen memory (Full / Strips), Menus (List / Full), theme, the decoder's mode, multimeter function or sensor.
+      Do not share firmware, backups, bus recordings or serial numbers. Report safety issues privately per SECURITY.md. For safe mode, hold Back for 10 seconds at power-on.'
+- type: dropdown
+  id: where
+  attributes:
+    label: 发生位置 / Where
+    options:
+    - 仪器 / Scope
+    - 上位机 / Desktop
+    - 补丁页面 / Patcher
+    - 构建工具 / Tools
+  validations:
+    required: true
+- type: input
+  id: model
+  attributes:
+    label: 机型和构建号 / Scope model and OpenHDS build
+    description: 例如 HDS272S，注明构建号。 For example HDS2202S, build-29255684
+  validations:
+    required: true
+- type: textarea
+  id: steps
+  attributes:
+    label: 复现步骤 / What you did
+    description: 从初始状态开始，每行写一个按键或命令。 The keys or commands, one per line, from a known state.
+  validations:
+    required: true
+- type: textarea
+  id: saw
+  attributes:
+    label: 实际结果与预期 / What happened, and what you expected
+    description: 可附脱敏截图或日志。 A screenshot helps (`:SNAP?`, the app's Remote page, or a photo). For the app, its log is in `logs\` beside the program.
+  validations:
+    required: true
+- type: textarea
+  id: settings
+  attributes:
+    label: 相关设置 / Settings that may matter
+    description: 例如内存模式、主题、解码协议、测量挡位和传感器。 Screen memory (Full / Strips), Menus (List / Full), theme, the decoder's mode, multimeter function or sensor.

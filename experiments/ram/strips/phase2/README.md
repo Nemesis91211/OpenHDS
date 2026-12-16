@@ -1,3 +1,11 @@
+# 实验：分条绘制屏幕
+
+[中文首页](../../../../README.md) · [文档目录](../../../../docs/README.md) · [English](#english)
+
+尝试把画面按每条 60 行分四次绘制，复用前 9,600 字节缓冲区，为其他功能腾出 28,800 字节。下文记录的是实验目标与过程。
+
+## English
+
 # Strip drawing, phase 2: groundwork
 
 Goal: in scope mode the picture is drawn in 4 strips of 60 rows through the first 9,600 bytes of the

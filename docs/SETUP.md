@@ -1,3 +1,20 @@
+# 搭建开发环境
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+在仓库根目录按任务选工具。只运行上位机模拟器时，按[桌面端说明](../desktop/README.md)安装即可。
+
+| 任务 | 准备工作 | 验证方式 |
+|---|---|---|
+| 固件主机测试 | Python 3.12 和主机 GCC，Windows 可用 MinGW-w64，可用 `CC` 指定编译器 | `py -3.12 fw/test/run_tests.py` |
+| 固件交叉编译 | Arm GNU 工具链，将 bin 加入 PATH 或设置 `ARM_GCC_BIN` | `arm-none-eabi-gcc --version` |
+| 仿真仪器界面 | 在开发环境安装 unicorn、capstone、pillow，准备对应固件 | [仿真器指南](../tools/emu/README.md) |
+| 核对双语补丁 | Python 3.12 | `py -3.12 tools/fwpatch.py info release/patches/HDS272S-V11.1.2-bilingual.hdspatch` |
+
+下方英文步骤中的 `setup_stock.py` 示例针对 HDS2202S V2.5.1。HDS272S V11.1.2 用户请走[双语包制作流程](../release/INSTALL.md)，不要复用其他型号的地址或校验值。
+
+## English
+
 # Setting up
 
 From a fresh checkout to a built firmware package, the tests, the emulator and the desktop app. Everything was

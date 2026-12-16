@@ -1,3 +1,13 @@
+# FPGA
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+寄存器 按功能查找 LS 板的寄存器映射，移植前需要核对硬件版本。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # HDS2202S (V2.5.1, LS board) — FPGA register map
 
 Bus: EXMC bank 0, 16-bit; register `r` lives at `0x60000000 + r * 0x20000`.

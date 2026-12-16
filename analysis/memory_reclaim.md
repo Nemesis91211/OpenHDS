@@ -1,3 +1,13 @@
+# 内存与程序空间
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+评估可用 RAM 和闪存，增加中文字形前应按目标镜像重新核算。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # Memory reclaim study: how much more RAM and flash can the patch get
 
 Stock app V2.5.1 (`extracted/mcu_app.bin`, 458,684 B at 0x0800C800), static analysis only, 2026-12-01.

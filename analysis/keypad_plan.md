@@ -1,3 +1,13 @@
+# 屏幕键盘
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+追踪数值录入、编辑与确认流程，适合检查单位和输入边界。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # Typing values on the scope: the keypad (step 39)
 
 User, 2026-12-06: mockups https://claude.ai/artifact/14Aa575tYFcAT5wrn1qfrL; "i like B the most" (an on-screen

@@ -1,3 +1,13 @@
+# 私下报告设备安全问题
+
+[中文首页](README.md) · [文档目录](docs/README.md) · [English](#english)
+
+若异常可能损坏仪器、改变校准或测量结果，或造成未经授权的设备操作，请不要公开复现细节。可在本仓库 Security 页查找 Report a vulnerability。若入口不可用，请仅公开询问私下联系方式。
+
+报告请注明机型、构建号、初始状态、操作步骤、实际现象以及发现环境。截图遮盖序列号，勿附原厂固件、闪存备份或含设备标识的总线记录。下方保留上游英文报告流程。
+
+## English
+
 # Reporting a problem privately
 
 Some faults in OpenHDS could damage a scope, change what it measures, or let a file or a program do something to a

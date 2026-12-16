@@ -1,3 +1,11 @@
+# 实验：把命令树移到闪存
+
+[中文首页](../../../README.md) · [文档目录](../../../docs/README.md) · [English](#english)
+
+HDS2202S V2.5.1 启动时在 RAM 建立 SCPI 命令树，之后只读。实验将预先构建的命令树放进闪存，评估能释放的 RAM 和启动行为。
+
+## English
+
 # SCPI command tree: from RAM to flash
 
 Firmware V2.5.1 of the HDS2202S builds its SCPI command tree in RAM at every start and then only reads it.

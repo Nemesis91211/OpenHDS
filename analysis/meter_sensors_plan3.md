@@ -1,3 +1,13 @@
+# 铂电阻、分贝和电流环
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+重点查看 RTD、dB 参考值和 4–20 mA 的量程边界。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # Multimeter sensors, delivery 2b: RTD, dB, 4-20 mA (plan)
 
 > Executed inline (superpowers:executing-plans), TDD per task; the record is analysis/ui_menu_ledger.md.

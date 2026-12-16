@@ -1,3 +1,13 @@
+# 上位机架构
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+介绍早期桌面端设计和可行性，实际启动参数见桌面端说明。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # Desktop app for the HDS2202S: feasibility and design (research only, 2026-11-30)
 
 Nothing in this study talked to the scope. Local sources are `file:line`. Short names:

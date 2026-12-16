@@ -1,3 +1,23 @@
+# OpenHDS 电脑上位机
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+先用模拟仪器熟悉界面。下面的 PowerShell 命令从仓库根目录执行，使用独立的 Python 环境。
+
+```powershell
+cd desktop
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m scopeapp --sim
+```
+
+- 试用协议解码可将最后的 `--sim` 改为 `--sim uart`，试用扫频可用 `--sim bode`。关闭程序后去掉 `--sim` 才会尝试连接真实仪器。
+- 在 Multimeter 页查看读数，在 Sensors 面板设置信号换算与限值。在 Remote 页查看屏幕和操作按键。
+- 带内置双语包的 Windows 版本提供 **Device → 安装 OpenHDS**。先核对[目标版本和安装流程](../release/INSTALL.md)。普通的 **Update firmware** 需要手动选择已生成的升级文件。
+- 改界面从 `scopeapp/views/` 入手，设备连接看 `scopeapp/device.py`，模拟数据看 `scopelink/sim.py`。在 `desktop` 目录运行 `.\.venv\Scripts\python.exe -m unittest discover -s tests` 执行测试。
+
+## English
+
 # OpenHDS Desktop: a PC app for the OWON HDS2202S
 
 A desktop program for the OWON HDS2202S handheld oscilloscope and the other models of the HDS200 /

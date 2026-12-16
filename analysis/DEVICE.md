@@ -1,3 +1,13 @@
+# 设备参考
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+汇总 HDS2202S 的板卡、存储和外设信息，定位硬件问题时先确认板型。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # OWON HDS2202S (SN 12345678, "HDS2202S_LS") — device reference
 
 Entry point to everything known about this unit. Firmware V2.5.1 (app) + original bootloader.

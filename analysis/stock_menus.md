@@ -1,3 +1,13 @@
+# 原厂菜单清单
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+对照原厂示波器菜单逐项核对列表版的选项、层级和按键。
+
+[返回研究资料索引](README.md) · 本文为上游研究记录，具体实现和地址请按目标版本核对。
+
+## English
+
 # Stock scope-mode menus (app V2.5.1): full inventory for the list-menu rebuild
 
 Static analysis only (2026-11-30): `extracted/mcu_app.bin` (base 0x0800C800), `analysis/mcu_app_decomp.c`,

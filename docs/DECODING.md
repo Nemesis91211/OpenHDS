@@ -1,3 +1,13 @@
+# 协议解码与采样
+
+[中文首页](../README.md) · [文档目录](../docs/README.md) · [English](#english)
+
+先调整垂直档位、时基和触发，让完整信号出现在屏幕上。解码器在停止采集后读取每通道 4,000 或 8,000 个样点。波形下方显示摘要，列表中查看详细数据。
+
+例如 1 MSa/s、8K 深度只覆盖 8 ms。数据包末尾缺失时可扩大时间窗口，同时检查每位仍有多少采样点。若解码结果不稳定，先看波形是否同时包含高低电平，再核对协议参数、通道和极性。下文按协议列出具体限制。
+
+## English
+
 # Decoding on the scope
 
 The patch reads bytes and packets out of what the scope has captured and shows them on its own screen. This
