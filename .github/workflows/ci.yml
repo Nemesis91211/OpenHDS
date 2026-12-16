@@ -59,8 +59,7 @@ jobs:
       # platform) is linked against and does not bring along, read from the wheel's ELF headers.
       - name: Libraries Qt needs
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libx11-6 libxkbcommon0 \
+          bash .github/install-ubuntu-deps.sh libegl1 libgl1 libx11-6 libxkbcommon0 \
             libfontconfig1 libfreetype6 libglib2.0-0 libdbus-1-3
       - name: Install the app's packages
         working-directory: desktop
@@ -88,8 +87,7 @@ jobs:
           node-version: "24"
       - name: Arm GCC for test_ram2
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi
+          bash .github/install-ubuntu-deps.sh gcc-arm-none-eabi
       # Each test also has parts that need OWON's files or a build; without them those parts say `skipped`.
       - name: test_fwpatch
         working-directory: tools
